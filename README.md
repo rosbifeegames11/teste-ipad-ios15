@@ -11,10 +11,9 @@ App simples de teste para o **iPad Air 2 (iOS/iPadOS 15)**.
 
 Este projeto já vem com o workflow `.github/workflows/build-ipa.yml`.
 
-1. Suba esta pasta para um repositório no GitHub.
-2. No GitHub, abra **Actions → Build IPA (unsigned) → Run workflow**.
-3. Quando terminar, baixe o artefato **Teste-iPad-unsigned-ipa** ou o `Teste-iPad.ipa` anexado na release criada pelo workflow.
-4. Esse é o IPA sem assinatura. O ícone e a tela inicial são gerados durante o build por `scripts/generate-assets.py`.
+1. Qualquer push na branch `main` dispara o workflow, ou rode manualmente em **Actions → Build IPA (unsigned) → Run workflow**.
+2. Quando terminar, baixe o artefato **Teste-iPad-unsigned-ipa** ou o `Teste-iPad.ipa` anexado na release criada pelo workflow.
+3. Esse é o IPA sem assinatura. O ícone e a tela inicial são gerados durante o build por `scripts/generate-assets.py`.
 
 ## Como instalar no iPad
 
