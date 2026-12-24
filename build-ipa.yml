@@ -1,0 +1,71 @@
+name: Build IPA (unsigned)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  build-ipa:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Sync Capacitor iOS
+        run: npx cap sync ios
+
+      - name: Generate icon and splash images
+        run: python3 scripts/generate-assets.py
+
+      - name: Show Xcode schemes
+        run: xcodebuild -list -project ios/App/App.xcodeproj
+
+      - name: Build unsigned app for iOS 15+
+        run: |
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+
+      - name: Package unsigned IPA
+        run: |
+          APP_PATH="build/Build/Products/Release-iphoneos/App.app"
+          test -d "$APP_PATH"
+          rm -rf Payload Teste-iPad.ipa
+          mkdir Payload
+          cp -R "$APP_PATH" Payload/
+          zip -r Teste-iPad.ipa Payload
+          ls -lh Teste-iPad.ipa
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Teste-iPad-unsigned-ipa
+          path: Teste-iPad.ipa
+          if-no-files-found: error
+
+      - name: Publish IPA as a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="ipa-${{ github.run_number }}"
+          gh release create "$TAG" Teste-iPad.ipa \
+            --title "Teste iPad IPA $TAG" \
+            --notes "Unsigned IPA for iPad Air 2 (iOS 15). Sign it with AltStore, SideStore or Sideloadly before installing."
