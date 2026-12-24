@@ -1,0 +1,27 @@
+# Teste iPad
+
+App simples de teste para o **iPad Air 2 (iOS/iPadOS 15)**.
+
+- Capacitor **8.7.2** (não usar Capacitor 9: exige iOS 16)
+- Deployment target do projeto iOS: **15.0**
+- Funciona sem internet; o contador fica salvo no aparelho
+- Bundle ID: `br.michel.testeipad`
+
+## Como gerar o IPA
+
+Este projeto já vem com o workflow `.github/workflows/build-ipa.yml`.
+
+1. Suba esta pasta para um repositório no GitHub.
+2. No GitHub, abra **Actions → Build IPA (unsigned) → Run workflow**.
+3. Quando terminar, baixe o artefato **Teste-iPad-unsigned-ipa** ou o `Teste-iPad.ipa` anexado na release criada pelo workflow.
+4. Esse é o IPA sem assinatura. O ícone e a tela inicial são gerados durante o build por `scripts/generate-assets.py`.
+
+## Como instalar no iPad
+
+Um IPA sem assinatura não instala direto. É preciso assinar com o seu Apple ID usando, por exemplo, **AltStore**, **SideStore** ou **Sideloadly**.
+
+Com Apple ID gratuito, a assinatura dura **7 dias** e dá para ter até **3 apps** sideloaded ao mesmo tempo. Depois é só reinstalar/renovar.
+
+## Trocar o conteúdo do app
+
+Edite `www/index.html` e rode o workflow de novo. É só isso: o resto do projeto é a casca iOS do Capacitor.
