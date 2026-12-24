@@ -1,0 +1,40 @@
+workflows:
+  build-ipa-unsigned:
+    name: Build IPA (unsigned)
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      node: v22.11.0
+      xcode: latest
+    scripts:
+      - name: Install dependencies
+        script: npm ci
+      - name: Sync Capacitor iOS
+        script: npx cap sync ios
+      - name: Generate icon and splash images
+        script: python3 scripts/generate-assets.py
+      - name: Build unsigned app for iOS 15+
+        script: |
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+      - name: Package unsigned IPA
+        script: |
+          APP_PATH="build/Build/Products/Release-iphoneos/App.app"
+          test -d "$APP_PATH"
+          rm -rf Payload Teste-iPad.ipa
+          mkdir Payload
+          cp -R "$APP_PATH" Payload/
+          zip -r Teste-iPad.ipa Payload
+          ls -lh Teste-iPad.ipa
+    artifacts:
+      - Teste-iPad.ipa
+      - /tmp/xcodebuild_logs/*.log
