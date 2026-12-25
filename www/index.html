@@ -111,6 +111,45 @@
   #sheetBody .alt b { color: #8fa0ad; font-weight: 600; }
   #sheetBody .err { color: #ffb454; }
   #sheetBody .src { margin-top: 16px; color: #66788a; font-size: 13px; }
+  /* Migaku-style parsed units */
+  #subtitleBar .u { cursor: pointer; border-radius: 6px; padding: 0 2px; border-bottom: 3px solid transparent; }
+  #subtitleBar .u:active { background: #2e9e5b; }
+  #subtitleBar .u.expr { background: rgba(255,180,84,.16); }
+  #subtitleBar .u.st-unknown { border-bottom-color: #ff5252; }
+  #subtitleBar .u.st-learning { border-bottom-color: #ffb454; }
+  #subtitleBar .u.st-known { border-bottom-color: transparent; }
+  #subtitleBar .u.st-ignored { border-bottom-color: #5a6b78; color: #8fa0ad; }
+  body.nocolors #subtitleBar .u { border-bottom-color: transparent; background: transparent; }
+  body.nocolors #subtitleBar .u.st-ignored { color: inherit; }
+  #legend { padding: 2px 16px 10px; color: #aeb9c2; font-size: 15px; }
+  #legend .dot { display: inline-block; width: 22px; border-bottom: 4px solid; margin: 0 4px 3px 12px; }
+  #legend .dot:first-child { margin-left: 0; }
+  .cue .pct { color: #7e93a5; font-size: 14px; min-width: 44px; text-align: right; }
+  .cue .oneT { background: #ffb454; color: #1a222b; font-weight: 800; font-size: 13px;
+    border-radius: 8px; padding: 2px 8px; white-space: nowrap; }
+  .cue .x { flex: 1; }
+  #myWords { padding: 4px 16px 34px; }
+  #myWords h2 { font-size: 19px; color: #aeb9c2; }
+  .mw { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 10px;
+    font-size: 19px; background: #161d24; margin-bottom: 6px; cursor: pointer; }
+  .mw .word { font-weight: 700; }
+  .mw .gloss { color: #aeb9c2; font-size: 15px; flex: 1; }
+  .mw .count { color: #7e93a5; font-size: 15px; white-space: nowrap; }
+  .mw .chip { font-size: 13px; font-weight: 800; border-radius: 8px; padding: 3px 9px; white-space: nowrap; }
+  .mw .chip.unknown { background: #ff5252; color: #fff; }
+  .mw .chip.learning { background: #ffb454; color: #1a222b; }
+  .mw .rm { background: #232e38; color: #c7d2db; border: 1px solid #3d4b57; border-radius: 10px;
+    font-size: 16px; padding: 8px 12px; cursor: pointer; min-height: 42px; }
+  #sheetLemma { padding: 2px 18px 0; color: #9fd8b4; font-size: 18px; font-weight: 600; }
+  #sheetGloss { margin: 10px 18px 0; background: rgba(255,180,84,.14); border: 1px solid rgba(255,180,84,.45);
+    border-radius: 12px; padding: 10px 14px; font-size: 18px; }
+  #statusRow { display: flex; gap: 6px; padding: 14px 14px 0; }
+  .stBtn { flex: 1; background: #232e38; color: #c7d2db; border: 2px solid #3d4b57; border-radius: 12px;
+    font-size: 16px; font-weight: 700; padding: 12px 4px; cursor: pointer; min-height: 50px; }
+  .stBtn.sel-unknown { background: #ff5252; border-color: #ff5252; color: #fff; }
+  .stBtn.sel-learning { background: #ffb454; border-color: #ffb454; color: #1a222b; }
+  .stBtn.sel-known { background: #2e9e5b; border-color: #2e9e5b; color: #fff; }
+  .stBtn.sel-ignored { background: #5a6b78; border-color: #5a6b78; color: #fff; }
   #resumeBtn {
     margin: 0 18px 18px; background: #2e9e5b; color: #fff; border: none; border-radius: 14px;
     font-size: 20px; font-weight: 700; padding: 15px; cursor: pointer;
@@ -120,7 +159,7 @@
 <body>
 <header>
   <h1>🎬 Vídeo Legenda</h1>
-  <p>Escolha um vídeo e uma legenda. Toque numa palavra da legenda para abrir o dicionário.</p>
+  <p>Escolha um vídeo e uma legenda. As palavras e expressões são analisadas estilo Migaku: toque numa para abrir o dicionário e marcar se você sabe.</p>
 </header>
 <div id="pickers">
   <label class="pick" id="videoPick"><b>📹 Escolher vídeo</b><span id="videoName">nenhum vídeo ainda</span>
@@ -156,9 +195,16 @@
     <button class="ctl" id="offMinus">Legenda −0,5s</button>
     <span id="offsetVal">ajuste 0,0s</span>
     <button class="ctl" id="offPlus">Legenda +0,5s</button>
+    <button class="ctl" id="colorsBtn">🎨 Cores: ligado</button>
   </div>
+  <div id="legend"><span class="dot" style="border-color:#ff5252"></span>nova
+    <span class="dot" style="border-color:#ffb454"></span>aprendendo
+    <span class="dot" style="border-color:transparent"></span>sei
+    <span class="dot" style="border-color:#5a6b78"></span>ignorada
+    &nbsp;·&nbsp; fundo laranja = expressão</div>
 </div>
-<div id="cueList"><h2>Legendas</h2><div id="cues"></div></div>
+<div id="cueList"><h2 id="cueListTitle">Legendas</h2><div id="cues"></div></div>
+<div id="myWords"><h2 id="myWordsTitle">Minhas palavras</h2><div id="myWordsList"></div></div>
 <div id="backdrop"></div>
 <div id="sheet" role="dialog" aria-label="Dicionário">
   <div id="sheetHead">
@@ -167,6 +213,14 @@
     <button class="iconBtn" id="closeBtn" title="Fechar">✕</button>
   </div>
   <div id="sheetSentence"></div>
+  <div id="sheetLemma"></div>
+  <div id="sheetGloss" style="display:none"></div>
+  <div id="statusRow">
+    <button class="stBtn" data-status="unknown">🔴 Não sei</button>
+    <button class="stBtn" data-status="learning">🟠 Aprendendo</button>
+    <button class="stBtn" data-status="known">🟢 Sei</button>
+    <button class="stBtn" data-status="ignored">⚫ Ignorar</button>
+  </div>
   <div id="tabs">
     <button class="tab" data-tab="zh">English–中文</button>
     <button class="tab" data-tab="en">English–English</button>
@@ -182,6 +236,9 @@ var $ = function (id) { return document.getElementById(id); };
 var video = $("video"), subtitleBar = $("subtitleBar");
 var cues = [], currentCue = -1, offset = 0, seeking = false;
 var currentWord = "", currentSentence = "", currentTab = "zh";
+var currentUnit = null, statusMap = {}, colorsOn = true;
+try { statusMap = JSON.parse(localStorage.getItem("vl-status") || "{}") || {}; } catch (e) { statusMap = {}; }
+function saveStatusMap() { try { localStorage.setItem("vl-status", JSON.stringify(statusMap)); } catch (e) {} }
 function esc(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
     return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
@@ -248,6 +305,702 @@ function wordForms(w) {
   return forms;
 }
 
+var EXPRESSIONS = {
+"look up": "procurar (num dicionário/lista)",
+"give up": "desistir",
+"pick up": "pegar; buscar",
+"find out": "descobrir",
+"come up with": "inventar; propor",
+"put off": "adiar",
+"run into": "encontrar por acaso",
+"get along": "dar-se bem",
+"take care of": "cuidar de",
+"turn on": "ligar",
+"turn off": "desligar",
+"wake up": "acordar",
+"grow up": "crescer",
+"show up": "aparecer",
+"end up": "acabar (fazendo algo)",
+"figure out": "entender; resolver",
+"hang out": "passar tempo juntos",
+"work out": "exercitar-se; funcionar",
+"carry on": "continuar",
+"break down": "quebrar; parar de funcionar",
+"check out": "conferir; fazer checkout",
+"drop off": "deixar; entregar",
+"fill in": "preencher",
+"get over": "superar",
+"go on": "continuar",
+"hold on": "esperar; segurar",
+"keep up": "acompanhar o ritmo",
+"let down": "decepcionar",
+"look after": "cuidar de",
+"look forward to": "aguardar ansiosamente",
+"make up": "inventar; fazer as pazes",
+"pass away": "falecer",
+"put on": "vestir; colocar",
+"set up": "montar; configurar",
+"take off": "tirar (roupa); decolar",
+"try on": "experimentar (roupa)",
+"turn down": "recusar; abaixar o volume",
+"use up": "consumir tudo",
+"watch out": "tomar cuidado",
+"bring up": "mencionar; criar (filhos)",
+"call off": "cancelar",
+"come back": "voltar",
+"cut off": "cortar; interromper",
+"do over": "refazer",
+"get back": "voltar; recuperar",
+"get rid of": "livrar-se de",
+"give back": "devolver",
+"go ahead": "prosseguir; ir em frente",
+"hang up": "desligar (telefone)",
+"hold back": "conter; segurar",
+"keep on": "continuar",
+"lay off": "demitir",
+"leave out": "deixar de fora; omitir",
+"let in": "deixar entrar",
+"look into": "investigar",
+"move on": "seguir em frente",
+"pass out": "desmaiar",
+"pay back": "pagar de volta",
+"pick out": "escolher",
+"point out": "apontar; ressaltar",
+"pull over": "encostar (o carro)",
+"put away": "guardar",
+"run away": "fugir",
+"run out of": "ficar sem",
+"send back": "devolver; mandar de volta",
+"set off": "partir; desencadear",
+"shut down": "fechar; desligar",
+"sign up": "inscrever-se",
+"sit down": "sentar-se",
+"slow down": "desacelerar",
+"stand up": "levantar-se",
+"stick to": "manter-se fiel a",
+"take back": "retirar o que disse; devolver",
+"talk over": "conversar sobre",
+"think over": "refletir sobre",
+"throw away": "jogar fora",
+"turn around": "virar-se; dar meia-volta",
+"turn into": "transformar-se em",
+"write down": "anotar",
+"bring back": "trazer de volta",
+"call back": "ligar de volta",
+"clean up": "limpar; arrumar",
+"give away": "doar; revelar",
+"hand in": "entregar",
+"hold up": "atrasar; sustentar",
+"pass down": "passar adiante; transmitir",
+"pay off": "quitar; valer a pena",
+"pull down": "derrubar; abaixar",
+"put back": "colocar de volta",
+"put down": "abaixar; pousar",
+"shut off": "desligar; fechar",
+"sort out": "resolver; organizar",
+"take away": "levar embora; tirar",
+"tear down": "demolir",
+"turn up": "aparecer; aumentar o volume",
+"wrap up": "concluir; embrulhar",
+"back up": "fazer backup; recuar",
+"blow up": "explodir",
+"break in": "invadir; arrombar",
+"break out": "irromper; fugir",
+"break up": "terminar (relacionamento); separar",
+"bring about": "causar; provocar",
+"bring down": "derrubar; reduzir",
+"build up": "acumular; desenvolver",
+"call for": "exigir; pedir",
+"calm down": "acalmar-se",
+"carry out": "realizar; executar",
+"catch up": "alcançar; pôr em dia",
+"cheer up": "animar-se",
+"come across": "deparar-se com",
+"come along": "acompanhar; surgir",
+"come apart": "desmontar; desfazer-se",
+"come down with": "pegar (doença)",
+"come in": "entrar",
+"come out": "sair; revelar-se",
+"come over": "vir visitar",
+"come through": "passar por; conseguir",
+"count on": "contar com",
+"cut down": "reduzir",
+"deal with": "lidar com",
+"die down": "diminuir; acalmar",
+"dress up": "vestir-se bem; fantasiar-se",
+"drop by": "passar rapidamente",
+"drop out": "abandonar; desistir",
+"eat out": "comer fora",
+"fall apart": "desmoronar; despedaçar-se",
+"fall behind": "ficar para trás",
+"fall down": "cair",
+"fall for": "apaixonar-se por; cair em (golpe)",
+"fill out": "preencher (formulário)",
+"fill up": "encher",
+"get ahead": "progredir",
+"get away": "escapar",
+"get away with": "sair impune",
+"get by": "virar-se; sobreviver",
+"get down": "descer; abaixar-se",
+"get in": "entrar",
+"get into": "entrar em; envolver-se com",
+"get off": "descer (de veículo)",
+"get on": "subir (em veículo); dar-se bem",
+"get out": "sair",
+"get through": "atravessar; conseguir contato",
+"get together": "reunir-se",
+"get up": "levantar-se",
+"give in": "ceder",
+"give out": "distribuir; acabar",
+"go after": "perseguir; ir atrás de",
+"go away": "ir embora",
+"go back": "voltar",
+"go down": "descer; diminuir",
+"go for": "escolher; optar por",
+"go off": "disparar (alarme); estragar",
+"go out": "sair",
+"go through": "passar por; examinar",
+"go up": "subir; aumentar",
+"hand out": "distribuir",
+"hand over": "entregar",
+"hang around": "ficar por perto",
+"hold onto": "segurar firme; manter",
+"hurry up": "apressar-se",
+"join in": "participar; juntar-se",
+"keep away": "manter afastado",
+"keep out": "manter fora; não entrar",
+"kick out": "expulsar",
+"knock down": "derrubar; atropelar",
+"knock out": "nocautear; derrubar",
+"let out": "deixar sair; soltar",
+"light up": "iluminar; acender",
+"lock up": "trancar",
+"log in": "entrar (na conta)",
+"log out": "sair (da conta)",
+"look around": "olhar ao redor",
+"look back": "olhar para trás; relembrar",
+"look down on": "desprezar",
+"look for": "procurar",
+"look out": "tomar cuidado",
+"look over": "examinar; revisar",
+"look through": "folhear; examinar",
+"look up to": "admirar; respeitar",
+"make out": "distinguir; entender",
+"piece of cake": "moleza",
+"break the ice": "quebrar o gelo",
+"under the weather": "indisposto",
+"hit the books": "estudar muito",
+"break a leg": "boa sorte",
+"spill the beans": "revelar o segredo",
+"hit the road": "pegar a estrada",
+"in the same boat": "no mesmo barco",
+"on cloud nine": "nas nuvens; muito feliz",
+"bite the bullet": "encarar com coragem",
+"cut corners": "economizar cortando qualidade",
+"get out of hand": "sair do controle",
+"hang in there": "aguente firme",
+"miss the boat": "perder a oportunidade",
+"no pain no gain": "sem esforço, sem ganho",
+"on the ball": "atento; competente",
+"rain cats and dogs": "chover muito",
+"sit on the fence": "ficar em cima do muro",
+"speak of the devil": "falando do diabo",
+"a blessing in disguise": "mal que vem para bem",
+"beat around the bush": "enrolar; não ir direto ao ponto",
+"better late than never": "antes tarde do que nunca",
+"break the bank": "custar muito caro",
+"call it a day": "encerrar por hoje",
+"down to earth": "pé no chão; prático",
+"feel blue": "sentir-se triste",
+"get a second wind": "recuperar o fôlego",
+"go the extra mile": "esforçar-se além do esperado",
+"hit the sack": "ir dormir",
+"in hot water": "em apuros",
+"keep an eye on": "ficar de olho em",
+"on thin ice": "em situação arriscada",
+"out of the blue": "do nada",
+"rule of thumb": "regra geral",
+"see eye to eye": "concordar plenamente",
+"so far so good": "até aqui, tudo bem",
+"through thick and thin": "nos bons e maus momentos",
+"under the table": "por baixo dos panos",
+"up to you": "você decide",
+"when pigs fly": "nunca; nem em sonho",
+"wild goose chase": "busca inútil",
+"time flies": "o tempo voa",
+"up in the air": "incerto; em aberto",
+"jump on the bandwagon": "seguir a moda",
+"elephant in the room": "problema óbvio ignorado",
+"burn the midnight oil": "trabalhar até tarde",
+"in a nutshell": "em resumo",
+"by the book": "conforme as regras",
+"face the music": "encarar as consequências",
+"get cold feet": "ficar com medo; amarelar",
+"in the long run": "a longo prazo",
+"in the short term": "a curto prazo",
+"know by heart": "saber de cor",
+"let bygones be bygones": "deixar o passado para trás",
+"make ends meet": "fechar as contas; sobreviver financeiramente",
+"off the record": "extraoficialmente",
+"on second thought": "pensando bem",
+"out of nowhere": "do nada",
+"out of place": "fora de lugar; deslocado",
+"over the moon": "muito feliz",
+"pass the buck": "empurrar a responsabilidade",
+"play it safe": "agir com cautela",
+"pull the plug": "encerrar; desligar",
+"read between the lines": "ler nas entrelinhas",
+"ring a bell": "soar familiar",
+"rock the boat": "causar problemas",
+"second to none": "incomparável; o melhor",
+"shoot for the stars": "mirar alto",
+"take the cake": "ser o cúmulo",
+"the last straw": "a gota d'água",
+"think outside the box": "pensar fora da caixa",
+"tie the knot": "casar-se",
+"under the radar": "despercebido",
+"up for grabs": "disponível para quem quiser",
+"walk on eggshells": "pisar em ovos",
+"weather the storm": "superar a crise",
+"in black and white": "por escrito; preto no branco",
+"behind the scenes": "nos bastidores",
+"beside the point": "irrelevante; fora de questão",
+"cost a fortune": "custar uma fortuna",
+"draw the line": "traçar um limite",
+"get the ball rolling": "começar; dar início",
+"go cold turkey": "parar de repente",
+"have second thoughts": "repensar; ficar em dúvida",
+"in the dark": "sem saber; no escuro",
+"of course": "claro; é claro",
+"at least": "pelo menos",
+"a lot of": "muito; muitos",
+"kind of": "meio que; um pouco",
+"sort of": "meio que; de certa forma",
+"as soon as": "assim que",
+"in front of": "na frente de",
+"by the way": "a propósito",
+"right now": "agora mesmo",
+"a little bit": "um pouquinho",
+"a few": "alguns",
+"a couple of": "alguns; um par de",
+"in fact": "na verdade",
+"in general": "em geral",
+"in other words": "em outras palavras",
+"on the other hand": "por outro lado",
+"for example": "por exemplo",
+"for instance": "por exemplo",
+"as well as": "assim como; além de",
+"as long as": "desde que; contanto que",
+"even though": "embora; apesar de",
+"in spite of": "apesar de",
+"because of": "por causa de",
+"instead of": "em vez de",
+"according to": "de acordo com",
+"in addition": "além disso",
+"in the end": "no fim; afinal",
+"at first": "no início; a princípio",
+"at last": "finalmente",
+"at the moment": "no momento",
+"right away": "imediatamente",
+"all of a sudden": "de repente",
+"in a hurry": "com pressa",
+"in trouble": "em apuros",
+"in love": "apaixonado",
+"in charge of": "responsável por",
+"in common": "em comum",
+"in danger": "em perigo",
+"in detail": "em detalhes",
+"in order to": "para; a fim de",
+"in public": "em público",
+"in secret": "em segredo",
+"in time": "a tempo",
+"on time": "pontualmente; no horário",
+"on purpose": "de propósito",
+"on sale": "em promoção",
+"on vacation": "de férias",
+"on duty": "de plantão; de serviço",
+"on foot": "a pé",
+"on the way": "a caminho",
+"out of order": "fora de serviço; quebrado",
+"out of breath": "sem fôlego",
+"out of date": "desatualizado; vencido",
+"out of stock": "esgotado; fora de estoque",
+"out of work": "desempregado",
+"up to date": "atualizado",
+"by accident": "por acidente",
+"by chance": "por acaso",
+"by heart": "de cor",
+"by mistake": "por engano",
+"by yourself": "sozinho; por conta própria",
+"at home": "em casa",
+"at work": "no trabalho",
+"at school": "na escola",
+"at night": "à noite",
+"at once": "de uma vez; imediatamente",
+"at risk": "em risco",
+"at the same time": "ao mesmo tempo",
+"for a while": "por um tempo",
+"for free": "de graça",
+"for good": "para sempre; definitivamente",
+"for sure": "com certeza",
+"for the first time": "pela primeira vez",
+"for the last time": "pela última vez",
+"no longer": "não mais",
+"no wonder": "não é à toa; não admira",
+"not at all": "de forma alguma; de nada",
+"not yet": "ainda não",
+"once again": "mais uma vez",
+"over and over": "repetidamente",
+"sooner or later": "mais cedo ou mais tarde",
+"step by step": "passo a passo",
+"day by day": "dia a dia",
+"more and more": "cada vez mais",
+"less and less": "cada vez menos",
+"first of all": "antes de tudo",
+"after all": "afinal de contas",
+"all right": "tudo bem; certo",
+"all the time": "o tempo todo",
+"all over": "por toda parte",
+"a bit": "um pouco",
+"a great deal": "muito; bastante",
+"a number of": "vários; diversos",
+"a pair of": "um par de",
+"a piece of": "um pedaço de",
+"a sense of": "uma sensação de",
+"a variety of": "uma variedade de",
+"take a look": "dar uma olhada",
+"take a break": "fazer uma pausa",
+"take a seat": "sentar-se",
+"take a shower": "tomar banho (de chuveiro)",
+"take a walk": "dar uma volta; caminhar",
+"take part in": "participar de",
+"take place": "acontecer; ocorrer",
+"take advantage of": "aproveitar; tirar vantagem de",
+"make a decision": "tomar uma decisão",
+"make a difference": "fazer diferença",
+"make a mistake": "cometer um erro",
+"make an effort": "fazer um esforço",
+"make friends": "fazer amigos",
+"make money": "ganhar dinheiro",
+"make sense": "fazer sentido",
+"make sure": "certificar-se",
+"make the bed": "arrumar a cama",
+"pay attention": "prestar atenção",
+"pay a visit": "fazer uma visita",
+"do homework": "fazer a lição de casa",
+"do the dishes": "lavar a louça",
+"do business": "fazer negócios",
+"do damage": "causar dano",
+"do research": "fazer pesquisa",
+"do the laundry": "lavar a roupa",
+"have a good time": "divertir-se",
+"have a look": "dar uma olhada",
+"have fun": "divertir-se",
+"have breakfast": "tomar café da manhã",
+"have lunch": "almoçar",
+"have dinner": "jantar",
+"have a shower": "tomar banho",
+"have a rest": "descansar",
+"get a job": "conseguir um emprego",
+"get a haircut": "cortar o cabelo",
+"get dressed": "vestir-se",
+"get married": "casar-se",
+"get lost": "perder-se",
+"get ready": "preparar-se",
+"get sick": "ficar doente",
+"get tired": "ficar cansado",
+"get used to": "acostumar-se a",
+"keep a secret": "guardar um segredo",
+"keep a promise": "cumprir uma promessa",
+"keep in mind": "ter em mente",
+"keep in touch": "manter contato",
+"break a promise": "quebrar uma promessa",
+"break a record": "quebrar um recorde",
+"break the law": "infringir a lei",
+"catch a cold": "pegar um resfriado",
+"catch a bus": "pegar um ônibus",
+"catch fire": "pegar fogo",
+"catch sight of": "avistar",
+"save money": "economizar dinheiro",
+"save time": "economizar tempo",
+"save energy": "economizar energia",
+"spend time": "passar tempo",
+"spend money": "gastar dinheiro",
+"waste time": "perder tempo",
+"tell a story": "contar uma história",
+"tell a joke": "contar uma piada",
+"tell the truth": "dizer a verdade",
+"tell a lie": "contar uma mentira",
+"ask a question": "fazer uma pergunta",
+"ask for help": "pedir ajuda",
+"answer the phone": "atender o telefone",
+"lose weight": "perder peso",
+"lose patience": "perder a paciência",
+"lose control": "perder o controle",
+"gain weight": "ganhar peso",
+"change clothes": "trocar de roupa",
+"hold hands": "dar as mãos",
+"shake hands": "apertar as mãos",
+"fall in love": "apaixonar-se",
+"last but not least": "por último, mas não menos importante",
+"in addition to": "além de",
+"as a result": "como resultado",
+"in case of": "em caso de"
+};
+Object.assign(EXPRESSIONS, {"a blessing in disguise": "um mal que veio para o bem", "a little bit": "um pouquinho", "a lot of": "muito; muitos", "a piece of cake": "moleza; muito fácil", "all of a sudden": "de repente", "as long as": "desde que; contanto que", "as soon as": "assim que", "as well as": "assim como; além de", "ask for help": "pedir ajuda", "at least": "pelo menos", "at the moment": "no momento", "at the same time": "ao mesmo tempo", "beat around the bush": "enrolar; não ir direto ao ponto", "better late than never": "antes tarde do que nunca", "bite the bullet": "aguentar firme; encarar", "break a leg": "boa sorte! (teatro)", "break the ice": "quebrar o gelo", "burn the midnight oil": "trabalhar/estudar até tarde da noite", "by the way": "a propósito; aliás", "call it a day": "encerrar por hoje", "catch sight of": "avistar; ver de relance", "change clothes": "trocar de roupa", "come up with": "ter (uma ideia); inventar", "cost an arm and a leg": "custar os olhos da cara", "cutting corners": "cortando caminho; economizando na qualidade", "down to earth": "pé no chão; simples", "even though": "mesmo que; embora", "first of all": "antes de tudo", "for the first time": "pela primeira vez", "get along with": "se dar bem com", "get out of hand": "sair do controle", "get rid of": "se livrar de", "get used to": "se acostumar com", "go the extra mile": "fazer um esforço extra", "hang in there": "aguenta firme", "have a good time": "se divertir", "hit the books": "começar a estudar", "hit the road": "pegar a estrada; ir embora", "hit the sack": "ir dormir", "in charge of": "responsável por; encarregado de", "in front of": "na frente de", "in hot water": "em apuros", "in other words": "em outras palavras", "in spite of": "apesar de", "in the end": "no fim; no final", "in the same boat": "no mesmo barco", "jump on the bandwagon": "entrar na onda; seguir a moda", "keep an eye on": "ficar de olho em", "keep in touch": "manter contato", "kill two birds with one stone": "matar dois coelhos com uma cajadada só", "kind of": "meio que; tipo", "last but not least": "por último, mas não menos importante", "let the cat out of the bag": "contar o segredo sem querer", "look forward to": "aguardar ansiosamente; mal posso esperar", "lose patience": "perder a paciência", "make sense": "fazer sentido", "make sure": "garantir; certificar-se", "miss the boat": "perder a oportunidade", "no pain no gain": "sem esforço, sem resultado", "of course": "claro; é claro", "on cloud nine": "nas nuvens; muito feliz", "on the ball": "ligado; esperto", "on the other hand": "por outro lado", "on thin ice": "em situação delicada", "once in a blue moon": "muito raramente; uma vez na vida e outra na morte", "out of the blue": "do nada; de repente", "over and over": "repetidas vezes", "pay attention to": "prestar atenção em", "put up with": "tolerar; aguentar", "rain cats and dogs": "chover canivete; chover muito", "right now": "agora mesmo", "rule of thumb": "regra geral prática", "run out of": "ficar sem", "see eye to eye": "concordar; ver do mesmo jeito", "sit on the fence": "ficar em cima do muro", "so far so good": "até agora, tudo bem", "sooner or later": "mais cedo ou mais tarde", "sort of": "meio que; tipo", "speak of the devil": "falando no diabo... (ele aparece)", "spill the beans": "contar o segredo", "step by step": "passo a passo", "take advantage of": "aproveitar; tirar vantagem de", "take care of": "cuidar de", "take part in": "participar de", "take with a grain of salt": "não levar totalmente a sério", "tell the truth": "dizer a verdade", "the best of both worlds": "o melhor dos dois mundos", "the elephant in the room": "o problema óbvio que ninguém menciona", "through thick and thin": "na alegria e na tristeza; em todas as situações", "under the weather": "meio doente; indisposto", "up in the air": "incerto; no ar", "when pigs fly": "quando as galinhas criarem dentes; nunca", "wild goose chase": "busca inútil; correr atrás do vento"});
+delete EXPRESSIONS["a piece of"];
+/*PARSER-BEGIN*/
+/* ---------- Migaku-style parsing: lemmatizer + expressions + status ---------- */
+var IRREGULAR = {
+  "am":"be","is":"be","are":"be","was":"be","were":"be","been":"be","being":"be",
+  "has":"have","had":"have","having":"have","does":"do","did":"do","done":"do","doing":"do",
+  "went":"go","gone":"go","goes":"go","going":"go","came":"come","coming":"come",
+  "took":"take","taken":"take","taking":"take","gave":"give","given":"give","giving":"give",
+  "saw":"see","seen":"see","seeing":"see","got":"get","gotten":"get","getting":"get",
+  "made":"make","making":"make","said":"say","saying":"say","knew":"know","known":"know",
+  "thought":"think","brought":"bring","bought":"buy","caught":"catch","taught":"teach",
+  "found":"find","told":"tell","became":"become","left":"leave","felt":"feel","put":"put",
+  "meant":"mean","kept":"keep","let":"let","began":"begin","begun":"begin","seemed":"seem",
+  "helped":"help","talked":"talk","turned":"turn","started":"start","showed":"show","shown":"show",
+  "heard":"hear","played":"play","ran":"run","running":"run","moved":"move","lived":"live",
+  "believed":"believe","held":"hold","wrote":"write","written":"write","writing":"write",
+  "sat":"sit","sitting":"sit","stood":"stand","lost":"lose","losing":"lose","paid":"pay",
+  "met":"meet","continued":"continue","set":"set","learned":"learn","learnt":"learn",
+  "changed":"change","led":"lead","understood":"understand","watched":"watch","followed":"follow",
+  "stopped":"stop","created":"create","spoke":"speak","spoken":"speak","speaking":"speak",
+  "read":"read","allowed":"allow","added":"add","spent":"spend","grew":"grow","grown":"grow",
+  "opened":"open","walked":"walk","won":"win","winning":"win","taught":"teach","offered":"offer",
+  "remembered":"remember","considered":"consider","appeared":"appear","bought":"buy","waited":"wait",
+  "served":"serve","died":"die","dying":"die","sent":"send","expected":"expect","built":"build",
+  "stayed":"stay","fell":"fall","fallen":"fall","cut":"cut","reached":"reach","killed":"kill",
+  "remained":"remain","suggested":"suggest","raised":"raise","passed":"pass","sold":"sell",
+  "required":"require","reported":"report","decided":"decide","pulled":"pull","broke":"break",
+  "broken":"break","chose":"choose","chosen":"choose","choosing":"choose","drove":"drive",
+  "driven":"drive","driving":"drive","ate":"eat","eaten":"eat","eating":"eat","drank":"drink",
+  "drunk":"drink","sang":"sing","sung":"sing","swam":"swim","swimming":"swim","forgot":"forget",
+  "forgotten":"forget","forgave":"forgive","forgiven":"forgive","froze":"freeze","frozen":"freeze",
+  "hid":"hide","hidden":"hide","hiding":"hide","bit":"bite","bitten":"bite","blew":"blow",
+  "blown":"blow","drew":"draw","drawn":"draw","flew":"fly","flown":"fly","shook":"shake",
+  "shaken":"shake","stole":"steal","stolen":"steal","tore":"tear","torn":"tear","woke":"wake",
+  "woken":"wake","wore":"wear","worn":"wear","beat":"beat","beaten":"beat","lay":"lie",
+  "lain":"lie","lying":"lie","laid":"lay","shot":"shoot","slept":"sleep","swept":"sweep",
+  "wept":"weep","dealt":"deal","dug":"dig","hung":"hang","lit":"light","rode":"ride",
+  "ridden":"ride","rang":"ring","rung":"ring","rose":"rise","risen":"rise","shone":"shine",
+  "sank":"sink","sunk":"sink","slid":"slide","stuck":"stick","struck":"strike","swore":"swear",
+  "sworn":"swear","swung":"swing","threw":"throw","thrown":"throw","underwent":"undergo",
+  "withdrew":"withdraw","withstood":"withstand","arose":"arise","awoke":"awake","bore":"bear",
+  "born":"bear","bent":"bend","bound":"bind","bled":"bleed","bred":"breed","clung":"cling",
+  "crept":"creep","dwelt":"dwell","fed":"feed","fled":"flee","flung":"fling","forbade":"forbid",
+  "forbidden":"forbid","ground":"grind","knelt":"kneel","leapt":"leap","lent":"lend","leant":"lean",
+  "meant":"mean","overcame":"overcome","overtook":"overtake","sought":"seek","spat":"spit",
+  "spun":"spin","sprang":"spring","sprung":"spring","stank":"stink","stung":"sting",
+  "strode":"stride","striven":"strive","strove":"strive","swelled":"swell","swollen":"swell",
+  "trod":"tread","trodden":"tread","undid":"undo","undone":"undo","upset":"upset","wound":"wind",
+  "children":"child","men":"man","women":"woman","feet":"foot","teeth":"tooth","mice":"mouse",
+  "geese":"goose","people":"person","lives":"life","wives":"wife","knives":"knife","leaves":"leaf",
+  "wolves":"wolf","tomatoes":"tomato","potatoes":"potato","heroes":"hero","oxen":"ox",
+  "better":"good","best":"good","worse":"bad","worst":"bad","more":"much","most":"much",
+  "less":"little","least":"little","farther":"far","farthest":"far","further":"far","furthest":"far",
+  "elder":"old","eldest":"old","gently":"gentle","truly":"true","wholly":"whole","fully":"full",
+  "daily":"day","early":"early","only":"only","really":"really","very":"very","probably":"probably",
+  "actually":"actually","finally":"finally","usually":"usually","recently":"recently",
+  "suddenly":"suddenly","certainly":"certainly","especially":"especially","generally":"generally",
+  "simply":"simply","exactly":"exactly","directly":"directly","immediately":"immediately",
+  "completely":"completely","totally":"totally","basically":"basically","literally":"literally",
+  "seriously":"seriously","obviously":"obviously","hopefully":"hopefully","luckily":"luckily",
+  "happily":"happily","easily":"easily","quickly":"quickly","slowly":"slowly","carefully":"carefully",
+  "quietly":"quietly","loudly":"loudly","softly":"softly","hardly":"hardly","nearly":"nearly",
+  "mostly":"mostly","mainly":"mainly","nearly":"nearly","almost":"almost","already":"already",
+  "news":"news","series":"series","species":"species","means":"means","this":"this","yes":"yes",
+  "thanks":"thank","clothes":"clothes","scissors":"scissors","glasses":"glasses"
+};
+var FUNCTION_WORDS = {};
+("the a an and or but if then else when while although because so as than that this these those " +
+ "i you he she it we they me him her us them my your his its our their mine yours hers ours theirs " +
+ "myself yourself himself herself itself ourselves yourselves themselves am is are was were be been being " +
+ "have has had having do does did doing done will would shall should can could may might must ought " +
+ "of at by for with about against between into through during before after above below to from up down " +
+ "in out on off over under again further once here there all any both each few more most other some such " +
+ "no nor not only own same too very just also now who whom whose which what where why how " +
+ "one two three four five six seven eight nine ten first second third mr mrs miss dr " +
+ "im youre hes shes its were theyre ive weve theyve id youd hed wed theyd ill youll hell well theyll " +
+ "dont doesnt didnt cant couldnt wont wouldnt isnt arent wasnt werent havent hasnt hadnt shouldnt " +
+ "lets thats whats heres theres oh yeah yes no ok okay well right like get got go going come " +
+ "thing things way ways lot bit kind sort stuff").split(" ").forEach(function (w) { FUNCTION_WORDS[w] = 1; });
+
+function lemmaOf(raw) {
+  var w = String(raw || "").toLowerCase().replace(/’/g, "'");
+  w = w.replace(/^[^a-zà-öø-ÿ']+/, "").replace(/[^a-zà-öø-ÿ']+$/, "");
+  if (!w) return w;
+  if (IRREGULAR[w]) return IRREGULAR[w];
+  if (/n't$/.test(w)) {
+    var stemN = w.slice(0, -3);
+    if (stemN === "ca") return "can";
+    if (stemN === "wo") return "will";
+    if (stemN === "sha") return "shall";
+    if (stemN === "ain") return "be";
+    return lemmaOf(stemN);
+  }
+  if (/'(s|re|ve|ll|d|m)$/.test(w)) return lemmaOf(w.split("'")[0]);
+  if (w.length > 4 && /ies$/.test(w)) return w.slice(0, -3) + "y";
+  if (w.length > 4 && /ied$/.test(w)) return w.slice(0, -3) + "y";
+  if (w.length > 5 && /ying$/.test(w)) return w.slice(0, -4) + "ie";
+  if (w.length > 4 && /ing$/.test(w)) {
+    var s = w.slice(0, -3);
+    if (/(.)\1$/.test(s) && !/[aeiousl]$/.test(s.slice(-1))) return s.slice(0, -1);
+    if (/[^aeiou][aeiou][^aeiouwxy]$/.test(s)) return s + "e";
+    return s;
+  }
+  if (w.length > 3 && /ed$/.test(w)) {
+    var e = w.slice(0, -2);
+    if (/(.)\1$/.test(e) && !/[aeiousl]$/.test(e.slice(-1))) return e.slice(0, -1);
+    if (/[^aeiou][aeiou][^aeiouwxy]$/.test(e)) return e + "e";
+    return e;
+  }
+  if (w.length > 4 && /(ches|shes|sses|xes|zes|oes)$/.test(w)) return w.slice(0, -2);
+  if (w.length > 3 && /men$/.test(w)) return w.slice(0, -3) + "man";
+  if (w.length > 4 && /ier$/.test(w)) return w.slice(0, -3) + "y";
+  if (w.length > 5 && /iest$/.test(w)) return w.slice(0, -4) + "y";
+  if (w.length > 4 && /(.)\1er$/.test(w)) return w.slice(0, -3);
+  if (w.length > 5 && /(.)\1est$/.test(w)) return w.slice(0, -4);
+  if (w.length > 4 && /er$/.test(w) && /[^aeiou][aeiou][^aeiouwxy]er$/.test(w)) return w.slice(0, -2) + "e";
+  if (w.length > 5 && /est$/.test(w) && /[^aeiou][aeiou][^aeiouwxy]est$/.test(w)) return w.slice(0, -3) + "e";
+  if (w.length > 3 && /s$/.test(w) && !/(ss|us|is)$/.test(w)) return w.slice(0, -1);
+  return w;
+}
+function lemmaCandidates(raw) {
+  var w = String(raw || "").toLowerCase().replace(/’/g, "'");
+  var out = [lemmaOf(w)];
+  function add(f) { if (f && out.indexOf(f) < 0) out.push(f); }
+  add(w);
+  if (/'(s|re|ve|ll|d|m)$/.test(w)) add(w.split("'")[0]);
+  if (/ing$/.test(w)) { add(w.slice(0, -3)); add(w.slice(0, -3) + "e"); }
+  if (/ed$/.test(w)) { add(w.slice(0, -2)); add(w.slice(0, -1)); }
+  if (/ies$/.test(w)) add(w.slice(0, -3) + "y");
+  if (/es$/.test(w)) add(w.slice(0, -2));
+  if (/s$/.test(w)) add(w.slice(0, -1));
+  if (/ly$/.test(w)) add(w.slice(0, -2));
+  return out;
+}
+/* expression index built from EXPRESSIONS (defined below) */
+var EXPR_INDEX = null;
+function buildExprIndex() {
+  EXPR_INDEX = {};
+  Object.keys(EXPRESSIONS).forEach(function (key) {
+    var lemmas = key.split(" ").map(function (p) { return lemmaOf(p); });
+    var first = lemmas[0];
+    if (!EXPR_INDEX[first]) EXPR_INDEX[first] = [];
+    EXPR_INDEX[first].push({ key: key, lemmas: lemmas, gloss: EXPRESSIONS[key] });
+  });
+  Object.keys(EXPR_INDEX).forEach(function (k) {
+    EXPR_INDEX[k].sort(function (a, b) { return b.lemmas.length - a.lemmas.length; });
+  });
+}
+var PRONOUNS = { it:1, them:1, him:1, her:1, me:1, us:1, you:1, this:1, that:1, these:1, those:1 };
+function tokenizeCue(text) {
+  var re = /\s+|[A-Za-zÀ-ÖØ-öø-ÿĀ-ſ]+(?:['’-][A-Za-zÀ-ÖØ-öø-ÿĀ-ſ]+)*|[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff]|[^\s]/g;
+  var tokens = [], m;
+  while ((m = re.exec(text)) !== null) {
+    var tok = m[0];
+    var isWord = /[A-Za-zÀ-ÖØ-öø-ÿĀ-ſ\u3040-\u30ff\u3400-\u9fff]/.test(tok);
+    tokens.push({ text: tok, word: isWord, lemma: isWord ? lemmaOf(tok) : null,
+                  cands: isWord ? lemmaCandidates(tok) : null });
+  }
+  return tokens;
+}
+function sepBlocks(sepText) { return /[.!?;:\n]/.test(sepText); }
+/* Parse one cue text into units. Unit: {text, key, expr, gloss, startTok, endTok} where
+   startTok/endTok index into tokens (inclusive). Seps between units are not in any unit. */
+function parseCue(text) {
+  if (!EXPR_INDEX) buildExprIndex();
+  var tokens = tokenizeCue(text);
+  var wordIdx = [];
+  tokens.forEach(function (t, i) { if (t.word) wordIdx.push(i); });
+  var units = [];
+  var wi = 0;
+  while (wi < wordIdx.length) {
+    var ti = wordIdx[wi];
+    var tok = tokens[ti];
+    var best = null;
+    var candLists = [tok.lemma].concat(tok.cands);
+    var seenFirst = {};
+    for (var ci = 0; ci < candLists.length; ci++) {
+      var first = candLists[ci];
+      if (seenFirst[first]) continue;
+      seenFirst[first] = 1;
+      var exprs = EXPR_INDEX[first] || [];
+      for (var ei = 0; ei < exprs.length; ei++) {
+        var ex = exprs[ei];
+        /* contiguous match */
+        var ok = true, k;
+        for (k = 1; k < ex.lemmas.length; k++) {
+          var nwi = wi + k;
+          if (nwi >= wordIdx.length) { ok = false; break; }
+          var nt = tokens[wordIdx[nwi]];
+          if (nt.cands.indexOf(ex.lemmas[k]) < 0) { ok = false; break; }
+          var sep = tokens.slice(wordIdx[nwi - 1] + 1, wordIdx[nwi])
+            .map(function (t) { return t.text; }).join("");
+          if (sepBlocks(sep)) { ok = false; break; }
+        }
+        if (ok) {
+          var span = ex.lemmas.length;
+          if (!best || span > best.span) {
+            best = { ex: ex, span: span, endWi: wi + span - 1, separable: false };
+          }
+          continue;
+        }
+        /* separable phrasal verb: verb + pronoun + particle */
+        if (ex.lemmas.length === 2 && wi + 2 < wordIdx.length) {
+          var mid = tokens[wordIdx[wi + 1]];
+          var last = tokens[wordIdx[wi + 2]];
+          if (PRONOUNS[mid.lemma] && last.cands.indexOf(ex.lemmas[1]) >= 0) {
+            var sep1 = tokens.slice(ti + 1, wordIdx[wi + 1]).map(function (t) { return t.text; }).join("");
+            var sep2 = tokens.slice(wordIdx[wi + 1] + 1, wordIdx[wi + 2]).map(function (t) { return t.text; }).join("");
+            if (!sepBlocks(sep1) && !sepBlocks(sep2) && (!best || 3 > best.span)) {
+              best = { ex: ex, span: 3, endWi: wi + 2, separable: true };
+            }
+          }
+        }
+      }
+    }
+    if (best) {
+      var endTok = wordIdx[best.endWi];
+      units.push({
+        text: tokens.slice(ti, endTok + 1).map(function (t) { return t.text; }).join(""),
+        key: best.ex.key, expr: true, gloss: best.ex.gloss,
+        startTok: ti, endTok: endTok
+      });
+      wi = best.endWi + 1;
+    } else {
+      units.push({ text: tok.text, key: tok.lemma, expr: false, gloss: null,
+                   startTok: ti, endTok: ti });
+      wi += 1;
+    }
+  }
+  return { tokens: tokens, units: units };
+}
+function defaultStatus(unit) {
+  if (!unit.expr && FUNCTION_WORDS[unit.key]) return "known";
+  return "unknown";
+}
+function unitStatus(unit, statusMap) {
+  return statusMap[unit.key] || defaultStatus(unit);
+}
+function cueStats(units, statusMap) {
+  var total = 0, known = 0, unknown = 0, learning = 0, ignored = 0;
+  units.forEach(function (u) {
+    var st = unitStatus(u, statusMap);
+    if (st === "ignored") { ignored++; return; }
+    total++;
+    if (st === "known") known++;
+    else if (st === "learning") learning++;
+    else unknown++;
+  });
+  return { total: total, known: known, unknown: unknown, learning: learning, ignored: ignored,
+           pct: total ? Math.round(known / total * 100) : 100 };
+}
+/*PARSER-END*/
+
 /* ---------- player ---------- */
 function cueAt(t) {
   var eff = t + offset, lo = 0, hi = cues.length - 1, ans = -1;
@@ -263,46 +1016,131 @@ function renderSubtitle(idx) {
   var pill = document.createElement("span");
   pill.className = "pill";
   if (idx < 0 || !cues[idx]) {
-    pill.innerHTML = '<span class="empty">' + (cues.length ? "…" : "A legenda aparece aqui — toque numa palavra para ver o dicionário.") + "</span>";
+    pill.innerHTML = '<span class="empty">' + (cues.length ? "…" : "A legenda aparece aqui — toque numa palavra ou expressão para ver o dicionário.") + "</span>";
     subtitleBar.appendChild(pill);
     return;
   }
-  var text = cues[idx].text;
-  var re = /\s+|[A-Za-zÀ-ÖØ-öø-ÿĀ-ſ]+(?:['’-][A-Za-zÀ-ÖØ-öø-ÿĀ-ſ]+)*|[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff]|[^\s]/g;
-  var m;
-  while ((m = re.exec(text)) !== null) {
-    var tok = m[0];
-    if (/^\s+$/.test(tok) || /^[^\wÀ-ÿĀ-ſ\u3040-\u30ff\u3400-\u9fff]$/.test(tok)) {
-      pill.appendChild(document.createTextNode(tok));
-    } else {
+  var cue = cues[idx];
+  if (!cue.parsed) cue.parsed = parseCue(cue.text);
+  var tokens = cue.parsed.tokens, units = cue.parsed.units;
+  var unitByStart = {};
+  units.forEach(function (u) { unitByStart[u.startTok] = u; });
+  var i = 0;
+  while (i < tokens.length) {
+    var u = unitByStart[i];
+    if (u) {
       var s = document.createElement("span");
-      s.className = "w"; s.textContent = tok;
-      (function (word, sentence) {
-        s.addEventListener("click", function () { openDictionary(word, sentence); });
-      })(tok, text);
+      s.className = "u" + (u.expr ? " expr" : "") + " st-" + unitStatus(u, statusMap);
+      s.textContent = u.text;
+      (function (unit, sentence) {
+        s.addEventListener("click", function () { openDictionary(unit, sentence); });
+      })(u, cue.text);
       pill.appendChild(s);
+      i = u.endTok + 1;
+    } else {
+      pill.appendChild(document.createTextNode(tokens[i].text));
+      i += 1;
     }
   }
   subtitleBar.appendChild(pill);
+}
+function overallStats() {
+  var agg = { total: 0, known: 0, unknown: 0, learning: 0, ignored: 0 };
+  cues.forEach(function (c) {
+    if (!c.parsed) c.parsed = parseCue(c.text);
+    var st = cueStats(c.parsed.units, statusMap);
+    agg.total += st.total; agg.known += st.known; agg.unknown += st.unknown;
+    agg.learning += st.learning; agg.ignored += st.ignored;
+  });
+  agg.pct = agg.total ? Math.round(agg.known / agg.total * 100) : 100;
+  return agg;
 }
 function renderCueList() {
   var box = $("cues");
   box.innerHTML = "";
   var frag = document.createDocumentFragment();
   cues.forEach(function (c, i) {
+    if (!c.parsed) c.parsed = parseCue(c.text);
+    var st = cueStats(c.parsed.units, statusMap);
     var d = document.createElement("div");
-    d.className = "cue"; d.id = "cue-" + i;
+    d.className = "cue" + (i === currentCue ? " active" : ""); d.id = "cue-" + i;
     var t = document.createElement("span"); t.className = "t"; t.textContent = fmtTime(c.start);
-    var x = document.createElement("span"); x.textContent = c.text;
+    var x = document.createElement("span"); x.className = "x"; x.textContent = c.text;
     d.appendChild(t); d.appendChild(x);
+    if (st.unknown === 1 && st.total >= 3) {
+      var b = document.createElement("span"); b.className = "oneT"; b.textContent = "1 nova";
+      d.appendChild(b);
+    }
+    var p = document.createElement("span"); p.className = "pct";
+    p.textContent = st.total ? st.pct + "%" : "";
+    d.appendChild(p);
     d.addEventListener("click", function () { seekToCue(i, true); });
     frag.appendChild(d);
   });
   box.appendChild(frag);
+  var agg = overallStats();
+  $("cueListTitle").textContent = cues.length
+    ? "Legendas — você conhece " + agg.pct + "% das palavras (" + agg.unknown + " novas, " + agg.learning + " aprendendo)"
+    : "Legendas";
+}
+function renderMyWords() {
+  var box = $("myWordsList");
+  box.innerHTML = "";
+  var counts = {}, firstCue = {};
+  cues.forEach(function (c) {
+    if (!c.parsed) c.parsed = parseCue(c.text);
+    c.parsed.units.forEach(function (u) {
+      counts[u.key] = (counts[u.key] || 0) + 1;
+      if (!firstCue[u.key]) firstCue[u.key] = c.text;
+    });
+  });
+  var keys = Object.keys(statusMap).filter(function (k) {
+    return statusMap[k] === "unknown" || statusMap[k] === "learning";
+  });
+  keys.sort(function (a, b) {
+    if (statusMap[a] !== statusMap[b]) return statusMap[a] === "learning" ? -1 : 1;
+    return (counts[b] || 0) - (counts[a] || 0) || (a < b ? -1 : 1);
+  });
+  $("myWordsTitle").textContent = "Minhas palavras (" + keys.length + ")";
+  if (!keys.length) {
+    box.innerHTML = '<p style="color:#8fa0ad">Toque numa palavra da legenda e marque “Não sei” ou “Aprendendo” — ela aparece aqui.</p>';
+    return;
+  }
+  keys.forEach(function (key) {
+    var isExpr = key.indexOf(" ") >= 0;
+    var row = document.createElement("div");
+    row.className = "mw";
+    var w = document.createElement("span"); w.className = "word"; w.textContent = key;
+    var g = document.createElement("span"); g.className = "gloss";
+    g.textContent = isExpr && EXPRESSIONS[key] ? EXPRESSIONS[key] : "";
+    var chip = document.createElement("span");
+    chip.className = "chip " + statusMap[key];
+    chip.textContent = statusMap[key] === "learning" ? "aprendendo" : "não sei";
+    var cnt = document.createElement("span"); cnt.className = "count";
+    cnt.textContent = counts[key] ? "×" + counts[key] + " na legenda" : "";
+    var rm = document.createElement("button"); rm.className = "rm"; rm.textContent = "✕";
+    rm.title = "Tirar da lista";
+    row.appendChild(w); row.appendChild(g); row.appendChild(cnt); row.appendChild(chip); row.appendChild(rm);
+    row.addEventListener("click", function () {
+      openDictionary({ text: key, key: key, expr: isExpr, gloss: isExpr ? (EXPRESSIONS[key] || null) : null },
+                     firstCue[key] || "");
+    });
+    rm.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      delete statusMap[key]; saveStatusMap(); refreshParsingUI();
+    });
+    box.appendChild(row);
+  });
+}
+function refreshParsingUI() {
+  renderSubtitle(currentCue);
+  renderCueList();
+  renderMyWords();
 }
 function setCues(list) {
   cues = list; currentCue = -2;
-  renderCueList(); updateSubtitle(true);
+  cues.forEach(function (c) { c.parsed = parseCue(c.text); });
+  renderCueList(); renderMyWords(); updateSubtitle(true);
 }
 function updateSubtitle(force) {
   var idx = cues.length ? cueAt(video.currentTime || 0) : -1;
@@ -401,6 +1239,13 @@ function exitFs() {
   updateSubtitle(true);
 }
 $("fsBtn").addEventListener("click", enterFs);
+function setColors(on) {
+  colorsOn = on;
+  document.body.classList.toggle("nocolors", !on);
+  $("colorsBtn").textContent = on ? "🎨 Cores: ligado" : "🎨 Cores: desligado";
+  try { localStorage.setItem("vl-colors", on ? "1" : "0"); } catch (e) {}
+}
+$("colorsBtn").addEventListener("click", function () { setColors(!colorsOn); });
 $("fsExit").addEventListener("click", exitFs);
 document.addEventListener("fullscreenchange", function () {
   if (!document.fullscreenElement && document.body.classList.contains("fs")) {
@@ -437,6 +1282,7 @@ $("subFile").addEventListener("change", function () {
 });
 function restore() {
   try {
+    setColors(localStorage.getItem("vl-colors") !== "0");
     var sp = localStorage.getItem("vl-speed");
     if (sp) { $("speedSel").value = sp; video.playbackRate = parseFloat(sp); }
     var off = parseFloat(localStorage.getItem("vl-offset") || "0");
@@ -635,21 +1481,59 @@ function loadTab(tab) {
     if (currentWord === word && currentTab === tab) body.innerHTML = html;
   }).catch(function () {
     if (currentWord === word && currentTab === tab) {
-      body.innerHTML = '<p class="err">Não consegui buscar agora. O dicionário precisa de internet na primeira vez que você toca numa palavra (depois fica guardado no aparelho). Confira a conexão e toque na palavra de novo.</p>';
+      if (currentUnit && currentUnit.expr && currentUnit.gloss) {
+        body.innerHTML = '<div class="main">' + esc(currentUnit.key) + "</div>" +
+          '<p>💡 <b>' + esc(currentUnit.gloss) + "</b> (português BR)</p>" +
+          '<p class="alt">Esta é uma expressão — veja as traduções nas abas English–中文, Português BR e English–日本語.</p>';
+      } else {
+        body.innerHTML = '<p class="err">Não consegui buscar agora. O dicionário precisa de internet na primeira vez que você toca numa palavra (depois fica guardado no aparelho). Confira a conexão e toque na palavra de novo.</p>';
+      }
     }
   });
 }
-function openDictionary(rawWord, sentence) {
-  var word = normalizeWord(rawWord) || String(rawWord || "").toLowerCase();
-  if (!word) return;
+function updateStatusButtons() {
+  var st = currentUnit ? unitStatus(currentUnit, statusMap) : "";
+  document.querySelectorAll(".stBtn").forEach(function (b) {
+    var s = b.getAttribute("data-status");
+    b.className = "stBtn" + (s === st ? " sel-" + s : "");
+  });
+}
+function openDictionary(unit, sentence) {
+  if (typeof unit === "string") {
+    var w = normalizeWord(unit) || unit.toLowerCase();
+    unit = { text: unit, key: lemmaOf(w), expr: false, gloss: null };
+  }
+  if (!unit || !unit.key) return;
   video.pause();
-  currentWord = word; currentSentence = sentence || "";
-  $("sheetWord").textContent = rawWord;
+  currentUnit = unit;
+  currentWord = unit.key;
+  currentSentence = sentence || "";
+  $("sheetWord").textContent = unit.text;
+  var rawLower = String(unit.text || "").toLowerCase();
+  $("sheetLemma").textContent = (rawLower !== unit.key) ? "→ " + unit.key : "";
+  var glossBox = $("sheetGloss");
+  if (unit.expr && unit.gloss) {
+    glossBox.style.display = "block";
+    glossBox.innerHTML = "💡 <b>Expressão:</b> " + esc(unit.gloss) + " <span style='color:#aeb9c2'>(português BR)</span>";
+  } else {
+    glossBox.style.display = "none";
+    glossBox.innerHTML = "";
+  }
   $("sheetSentence").textContent = currentSentence ? "“" + currentSentence + "”" : "";
+  updateStatusButtons();
   $("backdrop").classList.add("open");
   $("sheet").classList.add("open");
   loadTab(currentTab);
 }
+document.querySelectorAll(".stBtn").forEach(function (b) {
+  b.addEventListener("click", function () {
+    if (!currentUnit) return;
+    statusMap[currentUnit.key] = b.getAttribute("data-status");
+    saveStatusMap();
+    updateStatusButtons();
+    refreshParsingUI();
+  });
+});
 function closeDictionary(resume) {
   $("backdrop").classList.remove("open");
   $("sheet").classList.remove("open");

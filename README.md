@@ -6,6 +6,7 @@ Player de vídeo local para o **iPad Air 2 (iOS/iPadOS 15)**: escolha um vídeo 
 - Deployment target do projeto iOS: **15.0**
 - Bundle ID: `br.michel.videolegenda`
 - Dicionários em abas: **English–中文**, **English–English**, **Português BR** (tradução + definição do Wikcionário) e **English–日本語**
+- **Análise estilo Migaku**: cada legenda é dividida em palavras e expressões (451 expressões embutidas: phrasal verbs, idioms e collocations, com significado em português BR; reconhece formas flexionadas como *looked up* → *look up* e separáveis como *pick it up*). Sublinhado vermelho = nova, laranja = aprendendo, sem sublinhado = sei, cinza = ignorada; fundo laranja = expressão. Marque o status no dicionário (**Não sei / Aprendendo / Sei / Ignorar**) — fica guardado no aparelho e vale em todas as legendas. A lista mostra o % de palavras conhecidas por legenda (selo **1 nova** nas legendas com só 1 palavra nova) e o total; a seção **Minhas palavras** lista o que você marcou. Botão **🎨 Cores** liga/desliga as cores
 - Tela cheia personalizada (botão **⛶ Tela cheia**): o vídeo enche a tela, a legenda fica por cima embaixo e as palavras continuam tocáveis; o dicionário abre por cima da tela cheia
 - Controles: tocar/pausar, legenda anterior/próxima, repetir a legenda, velocidade (0,5×–1,5×), ajuste de sincronia da legenda (−0,5s/+0,5s) e lista de legendas tocável
 - O vídeo fica só no aparelho (precisa escolher de novo ao reabrir o app); a legenda e as palavras já consultadas ficam guardadas
