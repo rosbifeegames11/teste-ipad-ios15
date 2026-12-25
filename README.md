@@ -31,3 +31,5 @@ Com Apple ID gratuito, a assinatura dura **7 dias** e dá para ter até **3 apps
 ## Trocar o conteúdo do app
 
 Edite `www/index.html` e rode o workflow de novo. É só isso: o resto do projeto é a casca iOS do Capacitor.
+
+<!-- build retry 2026-12-25: run 7 cancelled in the macOS queue without a runner -->
