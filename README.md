@@ -32,4 +32,4 @@ Com Apple ID gratuito, a assinatura dura **7 dias** e dá para ter até **3 apps
 
 Edite `www/index.html` e rode o workflow de novo. É só isso: o resto do projeto é a casca iOS do Capacitor.
 
-<!-- build retry 2026-12-25: run 7 cancelled in the macOS queue without a runner -->
+<!-- build retry 2026-12-25: runs 7 and 8 cancelled in the macOS queue without a runner; retrying at Michel's request -->
