@@ -1,45 +1,680 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Teste iPad</title>
+<title>Vídeo Legenda</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
   body {
-    margin: 0; min-height: 100vh; display: grid; place-items: center;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    background: #fff7e8; color: #243044; text-align: center; padding: 24px;
+    font-family: -apple-system, "Helvetica Neue", Arial, sans-serif;
+    background: #101418; color: #f2f5f7;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
-  .card { max-width: 560px; width: 100%; }
-  .horse { font-size: 96px; line-height: 1; }
-  h1 { font-size: 44px; margin: 16px 0 8px; }
-  p { font-size: 22px; line-height: 1.4; }
-  #count { font-size: 72px; font-weight: 800; margin: 24px 0; }
-  button {
-    font-size: 26px; font-weight: 700; border: 0; border-radius: 999px;
-    padding: 18px 34px; background: #243044; color: white; cursor: pointer;
+  header { padding: 14px 16px 4px; }
+  header h1 { font-size: 28px; margin: 0; }
+  header p { margin: 4px 0 0; color: #aeb9c2; font-size: 15px; }
+  #pickers { display: flex; flex-wrap: wrap; gap: 10px; padding: 12px 16px; }
+  .pick {
+    flex: 1 1 220px; background: #1c242c; border: 2px dashed #3d4b57; border-radius: 14px;
+    padding: 14px; font-size: 18px; text-align: center; cursor: pointer; color: #f2f5f7;
   }
-  button:active { transform: scale(.97); }
-  .reset { display: block; margin: 18px auto 0; background: transparent; color: #243044; font-size: 18px; padding: 8px; }
+  .pick b { display: block; font-size: 20px; margin-bottom: 4px; }
+  .pick span { color: #aeb9c2; font-size: 14px; word-break: break-all; }
+  .pick.done { border-style: solid; border-color: #2e9e5b; }
+  input[type=file] { display: none; }
+  #note { padding: 0 16px 8px; color: #8fa0ad; font-size: 14px; }
+  #playerWrap { position: relative; background: #000; }
+  video { display: block; width: 100%; max-height: 56vh; background: #000; }
+  #subtitleBar {
+    min-height: 74px; padding: 12px 16px; text-align: center;
+    font-size: 30px; line-height: 1.35; font-weight: 600; background: #161d24;
+  }
+  #subtitleBar .w { cursor: pointer; border-radius: 6px; padding: 0 2px; }
+  #subtitleBar .w:active { background: #2e9e5b; }
+  #subtitleBar .empty { color: #66788a; font-size: 19px; font-weight: 400; }
+  #controls { padding: 10px 16px 4px; }
+  #seekRow { display: flex; align-items: center; gap: 10px; font-size: 15px; color: #c7d2db; }
+  #seek { flex: 1; height: 34px; }
+  #btnRow { display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 0 10px; }
+  button.ctl {
+    background: #232e38; color: #f2f5f7; border: 1px solid #3d4b57; border-radius: 12px;
+    font-size: 18px; padding: 12px 16px; cursor: pointer; min-height: 52px;
+  }
+  button.ctl:active { background: #2e9e5b; }
+  button.ctl.big { font-size: 22px; padding: 12px 24px; background: #2e9e5b; border-color: #2e9e5b; font-weight: 700; }
+  select.ctl {
+    background: #232e38; color: #f2f5f7; border: 1px solid #3d4b57; border-radius: 12px;
+    font-size: 18px; padding: 12px; min-height: 52px;
+  }
+  #offsetVal { align-self: center; font-size: 16px; color: #c7d2db; min-width: 86px; text-align: center; }
+  #cueList { padding: 4px 16px 30px; }
+  #cueList h2 { font-size: 19px; color: #aeb9c2; }
+  .cue {
+    padding: 10px 12px; border-radius: 10px; font-size: 19px; cursor: pointer;
+    display: flex; gap: 12px; align-items: baseline;
+  }
+  .cue .t { color: #7e93a5; font-size: 14px; min-width: 52px; }
+  .cue.active { background: #1d3a2a; }
+  body.fs header, body.fs #pickers, body.fs #note, body.fs #controls, body.fs #cueList { display: none; }
+  body.fs #playerWrap {
+    position: fixed; inset: 0; z-index: 50; background: #000;
+    display: flex; flex-direction: column;
+  }
+  body.fs video { flex: 1; width: 100%; height: 100%; max-height: none; object-fit: contain; min-height: 0; }
+  body.fs #subtitleBar {
+    position: absolute; left: 0; right: 0; bottom: 18px; min-height: 0;
+    background: transparent; padding: 0 70px; pointer-events: none;
+  }
+  body.fs #subtitleBar .pill {
+    display: inline-block; background: rgba(0,0,0,.72); border-radius: 14px;
+    padding: 10px 18px; pointer-events: auto;
+  }
+  #fsControls { display: none; }
+  body.fs #fsControls {
+    display: flex; gap: 8px; position: absolute; top: 14px; right: 14px; z-index: 60;
+  }
+  #fsControls button {
+    background: rgba(20,28,36,.85); color: #fff; border: 1px solid rgba(255,255,255,.35);
+    border-radius: 12px; font-size: 20px; padding: 10px 16px; min-height: 50px; cursor: pointer;
+  }
+  #backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 90; }
+  #sheet {
+    display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 100;
+    background: #1a222b; border-radius: 20px 20px 0 0; max-height: 82vh;
+    flex-direction: column; box-shadow: 0 -8px 30px rgba(0,0,0,.6);
+  }
+  #sheet.open { display: flex; }
+  #backdrop.open { display: block; }
+  #sheetHead { padding: 16px 18px 0; display: flex; align-items: flex-start; gap: 10px; }
+  #sheetWord { font-size: 34px; font-weight: 800; flex: 1; word-break: break-word; }
+  #sheetSentence { padding: 2px 18px 0; color: #aeb9c2; font-size: 16px; font-style: italic; }
+  .iconBtn {
+    background: #232e38; color: #fff; border: 1px solid #3d4b57; border-radius: 12px;
+    font-size: 21px; padding: 10px 14px; cursor: pointer; min-height: 50px;
+  }
+  #tabs { display: flex; gap: 6px; padding: 14px 14px 0; flex-wrap: wrap; }
+  .tab {
+    flex: 1 1 120px; background: #232e38; color: #c7d2db; border: 1px solid #3d4b57;
+    border-radius: 12px 12px 0 0; font-size: 17px; padding: 13px 6px; cursor: pointer; font-weight: 600;
+  }
+  .tab.sel { background: #2e9e5b; color: #fff; border-color: #2e9e5b; }
+  #sheetBody { padding: 16px 18px 26px; overflow-y: auto; font-size: 19px; line-height: 1.45; }
+  #sheetBody .main { font-size: 36px; font-weight: 800; margin: 2px 0 8px; }
+  #sheetBody .phon { color: #9fd8b4; font-size: 20px; }
+  #sheetBody .pos { color: #ffb454; font-weight: 700; margin-top: 14px; text-transform: capitalize; }
+  #sheetBody ol { margin: 6px 0 0 22px; padding: 0; }
+  #sheetBody li { margin-bottom: 8px; }
+  #sheetBody .ex { color: #aeb9c2; font-style: italic; font-size: 17px; }
+  #sheetBody .alt { margin-top: 10px; color: #c7d2db; }
+  #sheetBody .alt b { color: #8fa0ad; font-weight: 600; }
+  #sheetBody .err { color: #ffb454; }
+  #sheetBody .src { margin-top: 16px; color: #66788a; font-size: 13px; }
+  #resumeBtn {
+    margin: 0 18px 18px; background: #2e9e5b; color: #fff; border: none; border-radius: 14px;
+    font-size: 20px; font-weight: 700; padding: 15px; cursor: pointer;
+  }
 </style>
 </head>
 <body>
-  <main class="card">
-    <div class="horse" aria-hidden="true">🐴</div>
-    <h1>Olá, Michel!</h1>
-    <p>Este é um app simples de teste para o iPad Air 2, feito para funcionar sem internet.</p>
-    <div id="count">0</div>
-    <button id="tap" type="button">Tocar</button>
-    <button class="reset" id="reset" type="button">Zerar</button>
-  </main>
+<header>
+  <h1>🎬 Vídeo Legenda</h1>
+  <p>Escolha um vídeo e uma legenda. Toque numa palavra da legenda para abrir o dicionário.</p>
+</header>
+<div id="pickers">
+  <label class="pick" id="videoPick"><b>📹 Escolher vídeo</b><span id="videoName">nenhum vídeo ainda</span>
+    <input type="file" id="videoFile" accept="video/*,.mkv,.avi">
+  </label>
+  <label class="pick" id="subPick"><b>💬 Escolher legenda</b><span id="subName">arquivo .srt, .vtt ou .ass</span>
+    <input type="file" id="subFile" accept=".srt,.vtt,.ass,text/plain">
+  </label>
+</div>
+<div id="note">MP4, MOV e M4V tocam melhor no iPad (MKV/AVI podem não tocar). O vídeo fica só no aparelho e precisa ser escolhido de novo ao reabrir o app; a legenda fica guardada.</div>
+<div id="playerWrap">
+  <video id="video" playsinline webkit-playsinline preload="metadata"></video>
+  <div id="fsControls">
+    <button id="fsPrev" title="Legenda anterior">⏮</button>
+    <button id="fsPlay" title="Tocar/pausar">▶</button>
+    <button id="fsNext" title="Próxima legenda">⏭</button>
+    <button id="fsExit" title="Sair da tela cheia">✕</button>
+  </div>
+  <div id="subtitleBar"><span class="empty">A legenda aparece aqui — toque numa palavra para ver o dicionário.</span></div>
+</div>
+<div id="controls">
+  <div id="seekRow"><span id="tNow">0:00</span><input type="range" id="seek" min="0" max="1000" value="0"><span id="tEnd">0:00</span></div>
+  <div id="btnRow">
+    <button class="ctl big" id="playBtn">▶ Tocar</button>
+    <button class="ctl" id="prevBtn">⏮ Legenda</button>
+    <button class="ctl" id="repeatBtn">🔁 Repetir</button>
+    <button class="ctl" id="nextBtn">Legenda ⏭</button>
+    <button class="ctl" id="fsBtn">⛶ Tela cheia</button>
+    <select class="ctl" id="speedSel" title="Velocidade">
+      <option value="0.5">0,5×</option><option value="0.75">0,75×</option>
+      <option value="1" selected>1×</option><option value="1.25">1,25×</option><option value="1.5">1,5×</option>
+    </select>
+    <button class="ctl" id="offMinus">Legenda −0,5s</button>
+    <span id="offsetVal">ajuste 0,0s</span>
+    <button class="ctl" id="offPlus">Legenda +0,5s</button>
+  </div>
+</div>
+<div id="cueList"><h2>Legendas</h2><div id="cues"></div></div>
+<div id="backdrop"></div>
+<div id="sheet" role="dialog" aria-label="Dicionário">
+  <div id="sheetHead">
+    <div id="sheetWord"></div>
+    <button class="iconBtn" id="speakBtn" title="Ouvir a palavra">🔊</button>
+    <button class="iconBtn" id="closeBtn" title="Fechar">✕</button>
+  </div>
+  <div id="sheetSentence"></div>
+  <div id="tabs">
+    <button class="tab" data-tab="zh">English–中文</button>
+    <button class="tab" data-tab="en">English–English</button>
+    <button class="tab" data-tab="pt">Português BR</button>
+    <button class="tab" data-tab="ja">English–日本語</button>
+  </div>
+  <div id="sheetBody"></div>
+  <button id="resumeBtn">▶ Continuar o vídeo</button>
+</div>
 <script>
-  var count = Number(localStorage.getItem('teste-ipad-count') || 0);
-  var el = document.getElementById('count');
-  function render() { el.textContent = count; localStorage.setItem('teste-ipad-count', String(count)); }
-  document.getElementById('tap').addEventListener('click', function () { count += 1; render(); });
-  document.getElementById('reset').addEventListener('click', function () { count = 0; render(); });
-  render();
+"use strict";
+var $ = function (id) { return document.getElementById(id); };
+var video = $("video"), subtitleBar = $("subtitleBar");
+var cues = [], currentCue = -1, offset = 0, seeking = false;
+var currentWord = "", currentSentence = "", currentTab = "zh";
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+function fmtTime(sec) {
+  if (!isFinite(sec) || sec < 0) sec = 0;
+  var m = Math.floor(sec / 60), s = Math.floor(sec % 60);
+  return m + ":" + (s < 10 ? "0" : "") + s;
+}
+function parseTime(t) {
+  t = String(t).trim().replace(",", ".");
+  var parts = t.split(":"), sec = 0, i;
+  for (i = 0; i < parts.length; i++) sec = sec * 60 + parseFloat(parts[i] || "0");
+  return sec;
+}
+function cleanCueText(t) {
+  return t.replace(/<[^>]*>/g, "").replace(/\{[^}]*\}/g, "")
+          .replace(/\\N/g, " ").replace(/\\h/g, " ")
+          .replace(/\s+/g, " ").trim();
+}
+function parseSubtitles(text) {
+  text = text.replace(/^\uFEFF/, "");
+  var out = [], i, m;
+  if (/\[Script Info\]/i.test(text) || /^Dialogue:/im.test(text)) {
+    var lines = text.split(/\r?\n/);
+    for (i = 0; i < lines.length; i++) {
+      if (lines[i].indexOf("Dialogue:") !== 0) continue;
+      var fields = lines[i].slice(9).split(",");
+      if (fields.length < 10) continue;
+      var txt = cleanCueText(fields.slice(9).join(","));
+      if (txt) out.push({ start: parseTime(fields[1]), end: parseTime(fields[2]), text: txt });
+    }
+  } else {
+    var blocks = text.replace(/\r\n/g, "\n").split(/\n\n+/);
+    for (i = 0; i < blocks.length; i++) {
+      var bl = blocks[i].split("\n").filter(function (l) { return l.trim() !== ""; });
+      var ti = -1, j;
+      for (j = 0; j < bl.length; j++) { if (bl[j].indexOf("-->") >= 0) { ti = j; break; } }
+      if (ti < 0) continue;
+      m = bl[ti].match(/([\d:.,]+)\s*-->\s*([\d:.,]+)/);
+      if (!m) continue;
+      var body = cleanCueText(bl.slice(ti + 1).join(" "));
+      if (body) out.push({ start: parseTime(m[1]), end: parseTime(m[2]), text: body });
+    }
+  }
+  out.sort(function (a, b) { return a.start - b.start; });
+  return out;
+}
+function normalizeWord(w) {
+  return String(w || "").toLowerCase()
+    .replace(/^[^a-zà-öø-ÿā-ſ']+/i, "").replace(/[^a-zà-öø-ÿā-ſ']+$/i, "")
+    .replace(/'s$/, "").replace(/^'+|'+$/g, "");
+}
+function wordForms(w) {
+  var forms = [w];
+  function add(f) { if (f && f.length > 1 && forms.indexOf(f) < 0) forms.push(f); }
+  if (/ies$/.test(w)) add(w.slice(0, -3) + "y");
+  if (/es$/.test(w)) add(w.slice(0, -2));
+  if (/s$/.test(w) && !/ss$/.test(w)) add(w.slice(0, -1));
+  if (/ing$/.test(w)) { add(w.slice(0, -3)); add(w.slice(0, -3) + "e"); }
+  if (/ed$/.test(w)) { add(w.slice(0, -2)); add(w.slice(0, -1)); }
+  if (/ly$/.test(w)) add(w.slice(0, -2));
+  return forms;
+}
+
+/* ---------- player ---------- */
+function cueAt(t) {
+  var eff = t + offset, lo = 0, hi = cues.length - 1, ans = -1;
+  while (lo <= hi) {
+    var mid = (lo + hi) >> 1;
+    if (cues[mid].start <= eff) { ans = mid; lo = mid + 1; } else hi = mid - 1;
+  }
+  if (ans >= 0 && eff <= cues[ans].end + 0.4) return ans;
+  return -1;
+}
+function renderSubtitle(idx) {
+  subtitleBar.innerHTML = "";
+  var pill = document.createElement("span");
+  pill.className = "pill";
+  if (idx < 0 || !cues[idx]) {
+    pill.innerHTML = '<span class="empty">' + (cues.length ? "…" : "A legenda aparece aqui — toque numa palavra para ver o dicionário.") + "</span>";
+    subtitleBar.appendChild(pill);
+    return;
+  }
+  var text = cues[idx].text;
+  var re = /\s+|[A-Za-zÀ-ÖØ-öø-ÿĀ-ſ]+(?:['’-][A-Za-zÀ-ÖØ-öø-ÿĀ-ſ]+)*|[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff]|[^\s]/g;
+  var m;
+  while ((m = re.exec(text)) !== null) {
+    var tok = m[0];
+    if (/^\s+$/.test(tok) || /^[^\wÀ-ÿĀ-ſ\u3040-\u30ff\u3400-\u9fff]$/.test(tok)) {
+      pill.appendChild(document.createTextNode(tok));
+    } else {
+      var s = document.createElement("span");
+      s.className = "w"; s.textContent = tok;
+      (function (word, sentence) {
+        s.addEventListener("click", function () { openDictionary(word, sentence); });
+      })(tok, text);
+      pill.appendChild(s);
+    }
+  }
+  subtitleBar.appendChild(pill);
+}
+function renderCueList() {
+  var box = $("cues");
+  box.innerHTML = "";
+  var frag = document.createDocumentFragment();
+  cues.forEach(function (c, i) {
+    var d = document.createElement("div");
+    d.className = "cue"; d.id = "cue-" + i;
+    var t = document.createElement("span"); t.className = "t"; t.textContent = fmtTime(c.start);
+    var x = document.createElement("span"); x.textContent = c.text;
+    d.appendChild(t); d.appendChild(x);
+    d.addEventListener("click", function () { seekToCue(i, true); });
+    frag.appendChild(d);
+  });
+  box.appendChild(frag);
+}
+function setCues(list) {
+  cues = list; currentCue = -2;
+  renderCueList(); updateSubtitle(true);
+}
+function updateSubtitle(force) {
+  var idx = cues.length ? cueAt(video.currentTime || 0) : -1;
+  if (!force && idx === currentCue) return;
+  var prev = document.querySelector(".cue.active");
+  if (prev) prev.classList.remove("active");
+  currentCue = idx;
+  renderSubtitle(idx);
+  if (idx >= 0) {
+    var el = $("cue-" + idx);
+    if (el) {
+      el.classList.add("active");
+      if (!document.body.classList.contains("fs")) {
+        var r = el.getBoundingClientRect();
+        if (r.top < 0 || r.bottom > window.innerHeight) el.scrollIntoView({ block: "center" });
+      }
+    }
+  }
+}
+function seekToCue(i, play) {
+  if (i < 0 || i >= cues.length) return;
+  video.currentTime = Math.max(0, cues[i].start - offset + 0.01);
+  if (play) video.play();
+  updateSubtitle(true);
+}
+function stepCue(dir) {
+  var idx = currentCue;
+  if (idx < 0) idx = cueAt(video.currentTime || 0);
+  if (dir < 0 && idx >= 0 && (video.currentTime + offset) - cues[idx].start > 1.2) {
+    seekToCue(idx, !video.paused); return;
+  }
+  seekToCue(Math.min(cues.length - 1, Math.max(0, idx + dir)), !video.paused);
+}
+function togglePlay() { if (video.paused) video.play(); else video.pause(); }
+function syncPlayBtns() {
+  var label = video.paused ? "▶ Tocar" : "⏸ Pausar";
+  $("playBtn").textContent = label;
+  $("fsPlay").textContent = video.paused ? "▶" : "⏸";
+}
+video.addEventListener("play", syncPlayBtns);
+video.addEventListener("pause", syncPlayBtns);
+video.addEventListener("loadedmetadata", function () { $("tEnd").textContent = fmtTime(video.duration); });
+video.addEventListener("timeupdate", function () {
+  $("tNow").textContent = fmtTime(video.currentTime);
+  if (!seeking && video.duration) $("seek").value = Math.round(video.currentTime / video.duration * 1000);
+  updateSubtitle(false);
+});
+video.addEventListener("error", function () {
+  if (video.src) subtitleBar.innerHTML = '<span class="pill"><span class="empty">Não consegui tocar este vídeo. Tente um MP4, MOV ou M4V.</span></span>';
+});
+$("playBtn").addEventListener("click", togglePlay);
+$("fsPlay").addEventListener("click", togglePlay);
+$("prevBtn").addEventListener("click", function () { stepCue(-1); });
+$("nextBtn").addEventListener("click", function () { stepCue(1); });
+$("fsPrev").addEventListener("click", function () { stepCue(-1); });
+$("fsNext").addEventListener("click", function () { stepCue(1); });
+$("repeatBtn").addEventListener("click", function () {
+  var idx = currentCue >= 0 ? currentCue : cueAt(video.currentTime || 0);
+  if (idx >= 0) seekToCue(idx, true);
+});
+$("seek").addEventListener("input", function () {
+  seeking = true;
+  if (video.duration) $("tNow").textContent = fmtTime($("seek").value / 1000 * video.duration);
+});
+$("seek").addEventListener("change", function () {
+  if (video.duration) video.currentTime = $("seek").value / 1000 * video.duration;
+  seeking = false; updateSubtitle(true);
+});
+$("speedSel").addEventListener("change", function () {
+  video.playbackRate = parseFloat($("speedSel").value);
+  try { localStorage.setItem("vl-speed", $("speedSel").value); } catch (e) {}
+});
+function setOffset(v) {
+  offset = Math.round(v * 10) / 10;
+  $("offsetVal").textContent = "ajuste " + offset.toFixed(1).replace(".", ",") + "s";
+  try { localStorage.setItem("vl-offset", String(offset)); } catch (e) {}
+  updateSubtitle(true);
+}
+$("offMinus").addEventListener("click", function () { setOffset(offset - 0.5); });
+$("offPlus").addEventListener("click", function () { setOffset(offset + 0.5); });
+/* ---------- tela cheia personalizada ---------- */
+function enterFs() {
+  document.body.classList.add("fs");
+  var wrap = $("playerWrap");
+  try {
+    var p = wrap.requestFullscreen ? wrap.requestFullscreen() : null;
+    if (p && p.catch) p.catch(function () {});
+  } catch (e) {}
+  updateSubtitle(true);
+}
+function exitFs() {
+  document.body.classList.remove("fs");
+  try {
+    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen();
+  } catch (e) {}
+  updateSubtitle(true);
+}
+$("fsBtn").addEventListener("click", enterFs);
+$("fsExit").addEventListener("click", exitFs);
+document.addEventListener("fullscreenchange", function () {
+  if (!document.fullscreenElement && document.body.classList.contains("fs")) {
+    document.body.classList.remove("fs");
+    updateSubtitle(true);
+  }
+});
+/* ---------- arquivos ---------- */
+$("videoFile").addEventListener("change", function () {
+  var f = $("videoFile").files[0];
+  if (!f) return;
+  if (video.src) URL.revokeObjectURL(video.src);
+  video.src = URL.createObjectURL(f);
+  $("videoName").textContent = f.name;
+  $("videoPick").classList.add("done");
+  try { localStorage.setItem("vl-video-name", f.name); } catch (e) {}
+  video.play();
+});
+$("subFile").addEventListener("change", function () {
+  var f = $("subFile").files[0];
+  if (!f) return;
+  var reader = new FileReader();
+  reader.onload = function () {
+    var text = String(reader.result || "");
+    setCues(parseSubtitles(text));
+    $("subName").textContent = f.name + " (" + cues.length + " legendas)";
+    $("subPick").classList.add("done");
+    try {
+      localStorage.setItem("vl-sub-text", text);
+      localStorage.setItem("vl-sub-name", f.name);
+    } catch (e) {}
+  };
+  reader.readAsText(f);
+});
+function restore() {
+  try {
+    var sp = localStorage.getItem("vl-speed");
+    if (sp) { $("speedSel").value = sp; video.playbackRate = parseFloat(sp); }
+    var off = parseFloat(localStorage.getItem("vl-offset") || "0");
+    if (off) setOffset(off);
+    var vn = localStorage.getItem("vl-video-name");
+    if (vn) $("videoName").textContent = "último vídeo: " + vn + " (escolha de novo)";
+    var st = localStorage.getItem("vl-sub-text"), sn = localStorage.getItem("vl-sub-name");
+    if (st) {
+      setCues(parseSubtitles(st));
+      $("subName").textContent = (sn || "legenda guardada") + " (" + cues.length + " legendas)";
+      $("subPick").classList.add("done");
+    }
+  } catch (e) {}
+  syncPlayBtns();
+}
+
+/* ---------- dicionário ---------- */
+function speak(text, lang) {
+  try {
+    speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = lang || "en-US"; u.rate = 0.9;
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+function fetchJson(url) {
+  var ctrl = ("AbortController" in window) ? new AbortController() : null;
+  var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 12000) : null;
+  return fetch(url, ctrl ? { signal: ctrl.signal } : undefined).then(function (r) {
+    if (timer) clearTimeout(timer);
+    if (!r.ok) throw new Error("http " + r.status);
+    return r.json();
+  }, function (e) { if (timer) clearTimeout(timer); throw e; });
+}
+function cacheGet(key) { try { return localStorage.getItem("vl-dict:" + key); } catch (e) { return null; } }
+function cacheSet(key, html) { try { localStorage.setItem("vl-dict:" + key, html); } catch (e) {} }
+function myMemory(word, pair) {
+  var url = "https://api.mymemory.translated.net/get?q=" + encodeURIComponent(word) +
+            "&langpair=" + encodeURIComponent(pair);
+  return fetchJson(url).then(function (data) {
+    var main0 = data && data.responseData && data.responseData.translatedText;
+    if (!main0) throw new Error("sem tradução");
+    var single = word.indexOf(" ") < 0;
+    function score(tr, match, quality) {
+      var s = (parseFloat(match) || 0) * 100 + (parseFloat(quality) || 0) * 0.1;
+      if (/\d/.test(tr)) s -= 30;
+      if (single && /\s/.test(tr.trim())) s -= 12;
+      if (tr.length > Math.max(12, word.length * 3)) s -= 15;
+      if (tr.toLowerCase() === word.toLowerCase()) s -= 50;
+      return s;
+    }
+    var cands = [{ tr: main0, s: score(main0, 1, 74) }];
+    (data.matches || []).forEach(function (mm) {
+      if (mm && mm.translation) cands.push({ tr: mm.translation, s: score(mm.translation, mm.match, mm.quality) });
+    });
+    cands.sort(function (a, b) { return b.s - a.s; });
+    var main = cands[0].tr, alts = [], seen = {};
+    seen[main.toLowerCase()] = 1;
+    cands.forEach(function (c) {
+      var k = c.tr.toLowerCase();
+      if (seen[k] || k === word.toLowerCase()) return;
+      seen[k] = 1; alts.push(c.tr);
+    });
+    return { main: main, alts: alts.slice(0, 6) };
+  });
+}
+function renderTranslation(res, ttsLang, srcLabel) {
+  var html = '<div class="main">' + esc(res.main) + "</div>";
+  html += '<button class="iconBtn" data-speak="' + esc(res.main) + '" data-lang="' + ttsLang + '">🔊 Ouvir</button>';
+  if (res.alts.length) {
+    html += '<div class="alt"><b>Outras traduções:</b> ' + res.alts.map(esc).join(" · ") + "</div>";
+  }
+  html += '<div class="src">' + esc(srcLabel) + "</div>";
+  return html;
+}
+function dictEn(word) {
+  var forms = wordForms(word);
+  function attempt(i) {
+    if (i >= forms.length) throw new Error("não encontrada");
+    return fetchJson("https://api.dictionaryapi.dev/api/v2/entries/en/" + encodeURIComponent(forms[i]))
+      .catch(function () { return attempt(i + 1); });
+  }
+  return attempt(0).then(function (data) {
+    var entry = data && data[0];
+    if (!entry) throw new Error("não encontrada");
+    var html = "";
+    var phon = entry.phonetic || "";
+    var audio = "";
+    (entry.phonetics || []).forEach(function (p) {
+      if (!phon && p.text) phon = p.text;
+      if (!audio && p.audio) audio = p.audio;
+    });
+    if (phon) html += '<div class="phon">' + esc(phon) + "</div>";
+    if (audio) html += '<button class="iconBtn" data-audio="' + esc(audio) + '">🔊 Pronúncia</button>';
+    var shown = 0;
+    (entry.meanings || []).forEach(function (mean) {
+      if (shown >= 4) return;
+      html += '<div class="pos">' + esc(mean.partOfSpeech || "") + "</div><ol>";
+      (mean.definitions || []).slice(0, 3).forEach(function (d) {
+        if (shown >= 4) return;
+        shown++;
+        html += "<li>" + esc(d.definition);
+        if (d.example) html += '<div class="ex">“' + esc(d.example) + '”</div>';
+        html += "</li>";
+      });
+      html += "</ol>";
+    });
+    html += '<div class="src">Fonte: Free Dictionary API / Wiktionary (CC BY-SA)</div>';
+    return html;
+  });
+}
+var PT_POS = ["Substantivo", "Verbo", "Adjetivo", "Advérbio", "Pronome", "Preposição",
+  "Conjunção", "Interjeição", "Numeral", "Artigo", "Forma verbal", "Locução"];
+function parseWiktionaryPt(extract) {
+  if (!extract) return [];
+  var start = extract.indexOf("= Português =");
+  var text = start >= 0 ? extract.slice(start) : extract;
+  var nextLang = text.slice(20).search(/\n= [^=]+ =\n/);
+  if (nextLang >= 0) text = text.slice(0, nextLang + 20);
+  var sections = text.split(/\n== ([^=]+) ==\n/);
+  var out = [];
+  for (var i = 1; i < sections.length && out.length < 3; i += 2) {
+    var title = sections[i].trim();
+    if (PT_POS.indexOf(title) < 0) continue;
+    var body = (sections[i + 1] || "").split(/\n===/)[0];
+    var lines = body.split("\n").map(function (l) { return l.trim(); })
+      .filter(function (l) { return l.length > 0; });
+    if (lines.length && /,/.test(lines[0]) &&
+        /(feminino|masculino|intransitivo|transitivo|Datação|plural|singular)/i.test(lines[0])) {
+      lines.shift();
+    }
+    if (lines.length) out.push({ pos: title, def: lines[0] });
+  }
+  return out;
+}
+function ptDefinition(word) {
+  var url = "https://pt.wiktionary.org/w/api.php?action=query&prop=extracts&explaintext=1" +
+            "&format=json&formatversion=2&origin=*&titles=" + encodeURIComponent(word);
+  return fetchJson(url).then(function (data) {
+    var page = data && data.query && data.query.pages && data.query.pages[0];
+    if (!page || page.missing !== undefined || !page.extract) return [];
+    return parseWiktionaryPt(page.extract);
+  }).catch(function () { return []; });
+}
+function dictPt(word) {
+  return myMemory(word, "en|pt-BR").then(function (res) {
+    var first = String(res.main).trim().split(/\s+/)[0].toLowerCase()
+      .replace(/[^a-zà-öø-ÿ-]/g, "");
+    var candidates = [];
+    if (first) candidates.push(first);
+    if (candidates.indexOf(word) < 0) candidates.push(word);
+    function tryCand(i) {
+      if (i >= candidates.length) return Promise.resolve({ res: res, defs: [], defWord: "" });
+      return ptDefinition(candidates[i]).then(function (defs) {
+        if (defs.length) return { res: res, defs: defs, defWord: candidates[i] };
+        return tryCand(i + 1);
+      });
+    }
+    return tryCand(0);
+  }).then(function (r) {
+    var html = renderTranslation(r.res, "pt-BR", "Tradução: MyMemory");
+    if (r.defs.length) {
+      html += '<div class="pos">Definição de “' + esc(r.defWord) + '”</div>';
+      r.defs.forEach(function (d) {
+        html += "<p><b>" + esc(d.pos) + ":</b> " + esc(d.def) + "</p>";
+      });
+      html += '<div class="src">Definição: Wikcionário (CC BY-SA)</div>';
+    } else {
+      html += '<p class="alt">Sem definição encontrada no Wikcionário para esta palavra.</p>';
+    }
+    return html;
+  });
+}
+function loadTab(tab) {
+  currentTab = tab;
+  var tabs = document.querySelectorAll(".tab");
+  for (var i = 0; i < tabs.length; i++) {
+    tabs[i].classList.toggle("sel", tabs[i].getAttribute("data-tab") === tab);
+  }
+  var body = $("sheetBody");
+  var key = tab + ":" + currentWord;
+  var cached = cacheGet(key);
+  if (cached) { body.innerHTML = cached; return; }
+  body.innerHTML = "<p>Procurando…</p>";
+  var word = currentWord, promise;
+  if (tab === "en") promise = dictEn(word);
+  else if (tab === "zh") promise = myMemory(word, "en|zh-CN").then(function (r) {
+    return renderTranslation(r, "zh-CN", "Tradução: MyMemory");
+  });
+  else if (tab === "ja") promise = myMemory(word, "en|ja").then(function (r) {
+    return renderTranslation(r, "ja-JP", "Tradução: MyMemory");
+  });
+  else promise = dictPt(word);
+  promise.then(function (html) {
+    cacheSet(key, html);
+    if (currentWord === word && currentTab === tab) body.innerHTML = html;
+  }).catch(function () {
+    if (currentWord === word && currentTab === tab) {
+      body.innerHTML = '<p class="err">Não consegui buscar agora. O dicionário precisa de internet na primeira vez que você toca numa palavra (depois fica guardado no aparelho). Confira a conexão e toque na palavra de novo.</p>';
+    }
+  });
+}
+function openDictionary(rawWord, sentence) {
+  var word = normalizeWord(rawWord) || String(rawWord || "").toLowerCase();
+  if (!word) return;
+  video.pause();
+  currentWord = word; currentSentence = sentence || "";
+  $("sheetWord").textContent = rawWord;
+  $("sheetSentence").textContent = currentSentence ? "“" + currentSentence + "”" : "";
+  $("backdrop").classList.add("open");
+  $("sheet").classList.add("open");
+  loadTab(currentTab);
+}
+function closeDictionary(resume) {
+  $("backdrop").classList.remove("open");
+  $("sheet").classList.remove("open");
+  if (resume) video.play();
+}
+$("closeBtn").addEventListener("click", function () { closeDictionary(false); });
+$("backdrop").addEventListener("click", function () { closeDictionary(false); });
+$("resumeBtn").addEventListener("click", function () { closeDictionary(true); });
+$("speakBtn").addEventListener("click", function () { speak(currentWord, "en-US"); });
+document.querySelectorAll(".tab").forEach(function (t) {
+  t.addEventListener("click", function () { loadTab(t.getAttribute("data-tab")); });
+});
+$("sheetBody").addEventListener("click", function (ev) {
+  var el = ev.target;
+  while (el && el !== $("sheetBody") && !el.getAttribute("data-speak") && !el.getAttribute("data-audio")) {
+    el = el.parentNode;
+  }
+  if (!el || el === $("sheetBody")) return;
+  if (el.getAttribute("data-audio")) {
+    try { new Audio(el.getAttribute("data-audio")).play(); } catch (e) {}
+  } else if (el.getAttribute("data-speak")) {
+    speak(el.getAttribute("data-speak"), el.getAttribute("data-lang") || "en-US");
+  }
+});
+restore();
 </script>
 </body>
 </html>

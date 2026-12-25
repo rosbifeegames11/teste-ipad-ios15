@@ -1,15 +1,20 @@
-# Teste iPad
+# Vídeo Legenda
 
-App simples de teste para o **iPad Air 2 (iOS/iPadOS 15)**.
+Player de vídeo local para o **iPad Air 2 (iOS/iPadOS 15)**: escolha um vídeo do aparelho e um arquivo de legenda (`.srt`, `.vtt` ou `.ass`), toque numa palavra da legenda e o dicionário abre.
 
 - Capacitor **8.7.2** (não usar Capacitor 9: exige iOS 16)
 - Deployment target do projeto iOS: **15.0**
-- Funciona sem internet; o contador fica salvo no aparelho
-- Bundle ID: `br.michel.testeipad`
+- Bundle ID: `br.michel.videolegenda`
+- Dicionários em abas: **English–中文**, **English–English**, **Português BR** (tradução + definição do Wikcionário) e **English–日本語**
+- Tela cheia personalizada (botão **⛶ Tela cheia**): o vídeo enche a tela, a legenda fica por cima embaixo e as palavras continuam tocáveis; o dicionário abre por cima da tela cheia
+- Controles: tocar/pausar, legenda anterior/próxima, repetir a legenda, velocidade (0,5×–1,5×), ajuste de sincronia da legenda (−0,5s/+0,5s) e lista de legendas tocável
+- O vídeo fica só no aparelho (precisa escolher de novo ao reabrir o app); a legenda e as palavras já consultadas ficam guardadas
+- O dicionário precisa de internet na primeira consulta de cada palavra; depois fica em cache no aparelho
+- MP4/MOV/M4V tocam melhor no iPad; MKV/AVI podem não tocar
 
 ## Como gerar o IPA
 
-Este projeto já vem com o workflow `.github/workflows/build-ipa.yml`.
+Este projeto já vem com o workflow `.github/workflows/build-ipa.yml` (runner `macos-15-intel`).
 
 1. Qualquer push na branch `main` dispara o workflow, ou rode manualmente em **Actions → Build IPA (unsigned) → Run workflow**.
 2. Quando terminar, baixe o artefato **Teste-iPad-unsigned-ipa** ou o `Teste-iPad.ipa` anexado na release criada pelo workflow.
