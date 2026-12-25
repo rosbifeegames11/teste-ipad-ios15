@@ -14,6 +14,7 @@ Este projeto já vem com o workflow `.github/workflows/build-ipa.yml`.
 1. Qualquer push na branch `main` dispara o workflow, ou rode manualmente em **Actions → Build IPA (unsigned) → Run workflow**.
 2. Quando terminar, baixe o artefato **Teste-iPad-unsigned-ipa** ou o `Teste-iPad.ipa` anexado na release criada pelo workflow.
 3. Esse é o IPA sem assinatura. O ícone e a tela inicial são gerados durante o build por `scripts/generate-assets.py`.
+4. Alternativa: o arquivo `codemagic.yaml` na raiz gera o mesmo IPA no Codemagic (workflow **Build IPA (unsigned)**), caso a fila de Macs do GitHub esteja cheia.
 
 ## Como instalar no iPad
 
