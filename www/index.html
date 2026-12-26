@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Vídeo Legenda</title>
+<title>Vídeo Legenda — Chinês</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; padding: 0; }
@@ -28,12 +28,19 @@
   #playerWrap { position: relative; background: #000; }
   video { display: block; width: 100%; max-height: 56vh; background: #000; }
   #subtitleBar {
-    min-height: 74px; padding: 12px 16px; text-align: center;
-    font-size: 30px; line-height: 1.35; font-weight: 600; background: #161d24;
+    min-height: 84px; padding: 12px 16px; text-align: center;
+    font-size: 34px; line-height: 1.4; font-weight: 600; background: #161d24;
   }
-  #subtitleBar .w { cursor: pointer; border-radius: 6px; padding: 0 2px; }
-  #subtitleBar .w:active { background: #2e9e5b; }
   #subtitleBar .empty { color: #66788a; font-size: 19px; font-weight: 400; }
+  #subtitleBar .u { cursor: pointer; border-radius: 6px; padding: 0 2px; border-bottom: 3px solid transparent; }
+  #subtitleBar .u:active { background: #2e9e5b; }
+  #subtitleBar .u.expr { background: rgba(255,180,84,.16); }
+  #subtitleBar .u.st-unknown { border-bottom-color: #ff5252; }
+  #subtitleBar .u.st-learning { border-bottom-color: #ffb454; }
+  #subtitleBar .u.st-known { border-bottom-color: transparent; }
+  #subtitleBar .u.st-ignored { border-bottom-color: #5a6b78; color: #8fa0ad; }
+  body.nocolors #subtitleBar .u { border-bottom-color: transparent; background: transparent; }
+  body.nocolors #subtitleBar .u.st-ignored { color: inherit; }
   #controls { padding: 10px 16px 4px; }
   #seekRow { display: flex; align-items: center; gap: 10px; font-size: 15px; color: #c7d2db; }
   #seek { flex: 1; height: 34px; }
@@ -49,15 +56,35 @@
     font-size: 18px; padding: 12px; min-height: 52px;
   }
   #offsetVal { align-self: center; font-size: 16px; color: #c7d2db; min-width: 86px; text-align: center; }
-  #cueList { padding: 4px 16px 30px; }
-  #cueList h2 { font-size: 19px; color: #aeb9c2; }
+  #legend { padding: 2px 16px 10px; color: #aeb9c2; font-size: 15px; }
+  #legend .dot { display: inline-block; width: 22px; border-bottom: 4px solid; margin: 0 4px 3px 12px; }
+  #legend .dot:first-child { margin-left: 0; }
+  #cueList { padding: 4px 16px 10px; }
+  #cueList h2, #myWords h2 { font-size: 19px; color: #aeb9c2; }
   .cue {
-    padding: 10px 12px; border-radius: 10px; font-size: 19px; cursor: pointer;
+    padding: 10px 12px; border-radius: 10px; font-size: 21px; cursor: pointer;
     display: flex; gap: 12px; align-items: baseline;
   }
   .cue .t { color: #7e93a5; font-size: 14px; min-width: 52px; }
+  .cue .x { flex: 1; }
+  .cue .pct { color: #7e93a5; font-size: 14px; min-width: 44px; text-align: right; }
+  .cue .oneT { background: #ffb454; color: #1a222b; font-weight: 800; font-size: 13px;
+    border-radius: 8px; padding: 2px 8px; white-space: nowrap; }
   .cue.active { background: #1d3a2a; }
-  body.fs header, body.fs #pickers, body.fs #note, body.fs #controls, body.fs #cueList { display: none; }
+  #myWords { padding: 4px 16px 34px; }
+  .mw { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 10px;
+    font-size: 21px; background: #161d24; margin-bottom: 6px; cursor: pointer; }
+  .mw .word { font-weight: 700; }
+  .mw .pinyin { color: #9fd8b4; font-size: 16px; flex: 1; }
+  .mw .count { color: #7e93a5; font-size: 15px; white-space: nowrap; }
+  .mw .chip { font-size: 13px; font-weight: 800; border-radius: 8px; padding: 3px 9px; white-space: nowrap; }
+  .mw .chip.unknown { background: #ff5252; color: #fff; }
+  .mw .chip.learning { background: #ffb454; color: #1a222b; }
+  .mw .rm { background: #232e38; color: #c7d2db; border: 1px solid #3d4b57; border-radius: 10px;
+    font-size: 16px; padding: 8px 12px; cursor: pointer; min-height: 42px; }
+  #credits { padding: 0 16px 26px; color: #66788a; font-size: 13px; }
+  body.fs header, body.fs #pickers, body.fs #note, body.fs #controls,
+  body.fs #cueList, body.fs #myWords, body.fs #savedSection, body.fs #credits { display: none; }
   body.fs #playerWrap {
     position: fixed; inset: 0; z-index: 50; background: #000;
     display: flex; flex-direction: column;
@@ -82,67 +109,39 @@
   #backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 90; }
   #sheet {
     display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 100;
-    background: #1a222b; border-radius: 20px 20px 0 0; max-height: 82vh;
+    background: #1a222b; border-radius: 20px 20px 0 0; max-height: 86vh;
     flex-direction: column; box-shadow: 0 -8px 30px rgba(0,0,0,.6);
   }
   #sheet.open { display: flex; }
   #backdrop.open { display: block; }
   #sheetHead { padding: 16px 18px 0; display: flex; align-items: flex-start; gap: 10px; }
-  #sheetWord { font-size: 34px; font-weight: 800; flex: 1; word-break: break-word; }
-  #sheetSentence { padding: 2px 18px 0; color: #aeb9c2; font-size: 16px; font-style: italic; }
+  #sheetWord { font-size: 44px; font-weight: 800; flex: 1; word-break: break-word; line-height: 1.15; }
+  #sheetPinyin { padding: 2px 18px 0; color: #9fd8b4; font-size: 24px; font-weight: 600; }
+  #sheetSentence { padding: 6px 18px 0; color: #aeb9c2; font-size: 19px; }
   .iconBtn {
     background: #232e38; color: #fff; border: 1px solid #3d4b57; border-radius: 12px;
     font-size: 21px; padding: 10px 14px; cursor: pointer; min-height: 50px;
   }
-  #tabs { display: flex; gap: 6px; padding: 14px 14px 0; flex-wrap: wrap; }
-  .tab {
-    flex: 1 1 120px; background: #232e38; color: #c7d2db; border: 1px solid #3d4b57;
-    border-radius: 12px 12px 0 0; font-size: 17px; padding: 13px 6px; cursor: pointer; font-weight: 600;
-  }
-  .tab.sel { background: #2e9e5b; color: #fff; border-color: #2e9e5b; }
-  #sheetBody { padding: 16px 18px 26px; overflow-y: auto; font-size: 19px; line-height: 1.45; }
-  #sheetBody .main { font-size: 36px; font-weight: 800; margin: 2px 0 8px; }
-  #sheetBody .phon { color: #9fd8b4; font-size: 20px; }
-  #sheetBody .pos { color: #ffb454; font-weight: 700; margin-top: 14px; text-transform: capitalize; }
-  #sheetBody ol { margin: 6px 0 0 22px; padding: 0; }
-  #sheetBody li { margin-bottom: 8px; }
-  #sheetBody .ex { color: #aeb9c2; font-style: italic; font-size: 17px; }
-  #sheetBody .alt { margin-top: 10px; color: #c7d2db; }
+  #sheetBody { padding: 14px 18px 6px; overflow-y: auto; font-size: 20px; line-height: 1.45; }
+  #sheetBody .main { font-size: 32px; font-weight: 800; margin: 2px 0 6px; }
+  #sheetBody .alt { margin-top: 8px; color: #c7d2db; font-size: 18px; }
   #sheetBody .alt b { color: #8fa0ad; font-weight: 600; }
   #sheetBody .err { color: #ffb454; }
-  #sheetBody .src { margin-top: 16px; color: #66788a; font-size: 13px; }
-  /* Migaku-style parsed units */
-  #subtitleBar .u { cursor: pointer; border-radius: 6px; padding: 0 2px; border-bottom: 3px solid transparent; }
-  #subtitleBar .u:active { background: #2e9e5b; }
-  #subtitleBar .u.expr { background: rgba(255,180,84,.16); }
-  #subtitleBar .u.st-unknown { border-bottom-color: #ff5252; }
-  #subtitleBar .u.st-learning { border-bottom-color: #ffb454; }
-  #subtitleBar .u.st-known { border-bottom-color: transparent; }
-  #subtitleBar .u.st-ignored { border-bottom-color: #5a6b78; color: #8fa0ad; }
-  body.nocolors #subtitleBar .u { border-bottom-color: transparent; background: transparent; }
-  body.nocolors #subtitleBar .u.st-ignored { color: inherit; }
-  #legend { padding: 2px 16px 10px; color: #aeb9c2; font-size: 15px; }
-  #legend .dot { display: inline-block; width: 22px; border-bottom: 4px solid; margin: 0 4px 3px 12px; }
-  #legend .dot:first-child { margin-left: 0; }
-  .cue .pct { color: #7e93a5; font-size: 14px; min-width: 44px; text-align: right; }
-  .cue .oneT { background: #ffb454; color: #1a222b; font-weight: 800; font-size: 13px;
-    border-radius: 8px; padding: 2px 8px; white-space: nowrap; }
-  .cue .x { flex: 1; }
-  #myWords { padding: 4px 16px 34px; }
-  #myWords h2 { font-size: 19px; color: #aeb9c2; }
-  .mw { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 10px;
-    font-size: 19px; background: #161d24; margin-bottom: 6px; cursor: pointer; }
-  .mw .word { font-weight: 700; }
-  .mw .gloss { color: #aeb9c2; font-size: 15px; flex: 1; }
-  .mw .count { color: #7e93a5; font-size: 15px; white-space: nowrap; }
-  .mw .chip { font-size: 13px; font-weight: 800; border-radius: 8px; padding: 3px 9px; white-space: nowrap; }
-  .mw .chip.unknown { background: #ff5252; color: #fff; }
-  .mw .chip.learning { background: #ffb454; color: #1a222b; }
-  .mw .rm { background: #232e38; color: #c7d2db; border: 1px solid #3d4b57; border-radius: 10px;
-    font-size: 16px; padding: 8px 12px; cursor: pointer; min-height: 42px; }
-  #sheetLemma { padding: 2px 18px 0; color: #9fd8b4; font-size: 18px; font-weight: 600; }
-  #sheetGloss { margin: 10px 18px 0; background: rgba(255,180,84,.14); border: 1px solid rgba(255,180,84,.45);
-    border-radius: 12px; padding: 10px 14px; font-size: 18px; }
+  #sheetBody .src { margin-top: 12px; color: #66788a; font-size: 13px; }
+  #sentenceBox {
+    margin: 12px 18px 0; background: #141b22; border: 1px solid #3d4b57;
+    border-radius: 14px; padding: 12px 14px;
+  }
+  #sentenceBox h3 { margin: 0 0 8px; font-size: 16px; color: #aeb9c2; font-weight: 700; }
+  #sentenceTrans { font-size: 21px; line-height: 1.45; }
+  #sentenceTrans.blurred {
+    filter: blur(9px); -webkit-filter: blur(9px);
+    -webkit-user-select: none; user-select: none; pointer-events: none;
+  }
+  #revealBtn {
+    margin-top: 10px; background: #ffb454; color: #1a222b; border: none; border-radius: 12px;
+    font-size: 19px; font-weight: 800; padding: 12px 20px; cursor: pointer; min-height: 50px;
+  }
   #statusRow { display: flex; gap: 6px; padding: 14px 14px 0; }
   .stBtn { flex: 1; background: #232e38; color: #c7d2db; border: 2px solid #3d4b57; border-radius: 12px;
     font-size: 16px; font-weight: 700; padding: 12px 4px; cursor: pointer; min-height: 50px; }
@@ -151,21 +150,64 @@
   .stBtn.sel-known { background: #2e9e5b; border-color: #2e9e5b; color: #fff; }
   .stBtn.sel-ignored { background: #5a6b78; border-color: #5a6b78; color: #fff; }
   #resumeBtn {
-    margin: 0 18px 18px; background: #2e9e5b; color: #fff; border: none; border-radius: 14px;
+    margin: 14px 18px 18px; background: #2e9e5b; color: #fff; border: none; border-radius: 14px;
     font-size: 20px; font-weight: 700; padding: 15px; cursor: pointer;
   }
+
+  #subtitleBar .u { display: inline-flex; flex-direction: column; align-items: center; vertical-align: bottom; line-height: 1.15; }
+  #subtitleBar .u .py { font-size: 14px; font-weight: 500; letter-spacing: .2px; min-height: 17px; }
+  body.nopy #subtitleBar .u .py { display: none; }
+  .tone1 { color: #ff6b6b; } .tone2 { color: #51cf66; } .tone3 { color: #4dabf7; }
+  .tone4 { color: #b197fc; } .tone0 { color: #adb5bd; }
+  #autoContinue {
+    display: none; position: absolute; left: 50%; transform: translateX(-50%); bottom: 110px; z-index: 65;
+    background: #2e9e5b; color: #fff; border: none; border-radius: 16px;
+    font-size: 22px; font-weight: 800; padding: 16px 28px; cursor: pointer; min-height: 58px;
+    box-shadow: 0 6px 24px rgba(0,0,0,.55);
+  }
+  #autoContinue.show { display: block; }
+  #savedSection { padding: 4px 16px 10px; }
+  #savedSection h2 { font-size: 19px; color: #aeb9c2; }
+  .saved { background: #161d24; border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; font-size: 19px; }
+  .saved .sw { font-size: 26px; font-weight: 800; }
+  .saved .spy { font-size: 16px; margin-left: 8px; }
+  .saved .ssent { color: #c7d2db; margin-top: 4px; }
+  .saved .smean { margin-top: 6px; }
+  .saved .smean.blurred { filter: blur(8px); -webkit-filter: blur(8px); user-select: none; }
+  .saved .sbtns { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .saved .sbtns button, .bigBtn {
+    background: #232e38; color: #f2f5f7; border: 1px solid #3d4b57; border-radius: 12px;
+    font-size: 17px; font-weight: 700; padding: 11px 16px; cursor: pointer; min-height: 48px;
+  }
+  #reviewBox { display: none; background: #1d3a2a; border-radius: 14px; padding: 16px; margin-bottom: 12px; }
+  #reviewBox.open { display: block; }
+  #charBox { margin: 12px 18px 0; background: #141b22; border: 1px solid #3d4b57; border-radius: 14px; padding: 12px 14px; }
+  #charBox h3 { margin: 0 0 8px; font-size: 16px; color: #aeb9c2; }
+  .charRow { display: flex; gap: 14px; align-items: baseline; font-size: 19px; padding: 4px 0; }
+  .charRow .ch { font-size: 34px; font-weight: 800; min-width: 44px; }
+  .charRow .rad { color: #ffb454; }
+  .charRow .comp { color: #c7d2db; }
+  #popupBtns { display: flex; gap: 6px; padding: 12px 14px 0; flex-wrap: wrap; }
+  #popupBtns button { flex: 1 1 140px; background: #232e38; color: #f2f5f7; border: 1px solid #3d4b57;
+    border-radius: 12px; font-size: 17px; font-weight: 700; padding: 12px 8px; cursor: pointer; min-height: 50px; }
+  #toast {
+    display: none; position: fixed; left: 50%; transform: translateX(-50%); bottom: 26px; z-index: 200;
+    background: #2e9e5b; color: #fff; font-size: 18px; font-weight: 700;
+    border-radius: 14px; padding: 14px 22px; box-shadow: 0 6px 24px rgba(0,0,0,.5);
+  }
+  #toast.show { display: block; }
 </style>
 </head>
 <body>
 <header>
-  <h1>🎬 Vídeo Legenda</h1>
-  <p>Escolha um vídeo e uma legenda. As palavras e expressões são analisadas estilo Migaku: toque numa para abrir o dicionário e marcar se você sabe.</p>
+  <h1>🎬 Vídeo Legenda — Chinês</h1>
+  <p>Assista a um vídeo em chinês com legenda: toque numa palavra ou expressão e abre o pop-up com pinyin e tradução em português BR.</p>
 </header>
 <div id="pickers">
   <label class="pick" id="videoPick"><b>📹 Escolher vídeo</b><span id="videoName">nenhum vídeo ainda</span>
     <input type="file" id="videoFile" accept="video/*,.mkv,.avi">
   </label>
-  <label class="pick" id="subPick"><b>💬 Escolher legenda</b><span id="subName">arquivo .srt, .vtt ou .ass</span>
+  <label class="pick" id="subPick"><b>💬 Escolher legenda em chinês</b><span id="subName">arquivo .srt, .vtt ou .ass</span>
     <input type="file" id="subFile" accept=".srt,.vtt,.ass,text/plain">
   </label>
 </div>
@@ -178,7 +220,8 @@
     <button id="fsNext" title="Próxima legenda">⏭</button>
     <button id="fsExit" title="Sair da tela cheia">✕</button>
   </div>
-  <div id="subtitleBar"><span class="empty">A legenda aparece aqui — toque numa palavra para ver o dicionário.</span></div>
+  <button id="autoContinue">▶ Continuar</button>
+  <div id="subtitleBar"><span class="empty">A legenda em chinês aparece aqui — toque numa palavra para ver a tradução.</span></div>
 </div>
 <div id="controls">
   <div id="seekRow"><span id="tNow">0:00</span><input type="range" id="seek" min="0" max="1000" value="0"><span id="tEnd">0:00</span></div>
@@ -196,6 +239,10 @@
     <span id="offsetVal">ajuste 0,0s</span>
     <button class="ctl" id="offPlus">Legenda +0,5s</button>
     <button class="ctl" id="colorsBtn">🎨 Cores: ligado</button>
+    <button class="ctl" id="pinyinBtn">拼音 Pinyin: ligado</button>
+    <button class="ctl" id="autoPauseBtn">⏸ Pausa automática: desligada</button>
+    <button class="ctl" id="repeatSlowBtn">🐌 Repetir frase devagar</button>
+    <button class="ctl" id="exportBtn">📋 Exportar minhas palavras</button>
   </div>
   <div id="legend"><span class="dot" style="border-color:#ff5252"></span>nova
     <span class="dot" style="border-color:#ffb454"></span>aprendendo
@@ -205,40 +252,78 @@
 </div>
 <div id="cueList"><h2 id="cueListTitle">Legendas</h2><div id="cues"></div></div>
 <div id="myWords"><h2 id="myWordsTitle">Minhas palavras</h2><div id="myWordsList"></div></div>
+<div id="savedSection"><h2 id="savedTitle">Frases salvas</h2>
+  <div id="reviewBox"></div>
+  <button class="bigBtn" id="reviewBtn" style="margin-bottom:12px">🃏 Revisar frases salvas</button>
+  <div id="savedList"></div></div>
+<div id="credits">Lista de palavras chinesas (HSK) para separar a legenda: complete-hsk-vocabulary (licença MIT; leituras/formas tradicionais derivadas do CC-CEDICT, CC BY-SA). Traduções: MyMemory, guardadas no aparelho depois da primeira consulta. Radicais e componentes dos caracteres: dados abertos creditados no código (char-data.js).</div>
 <div id="backdrop"></div>
-<div id="sheet" role="dialog" aria-label="Dicionário">
+<div id="sheet" role="dialog" aria-label="Tradução da palavra">
   <div id="sheetHead">
     <div id="sheetWord"></div>
     <button class="iconBtn" id="speakBtn" title="Ouvir a palavra">🔊</button>
+    <button class="iconBtn" id="speakSlowBtn" title="Ouvir devagar">🐢</button>
     <button class="iconBtn" id="closeBtn" title="Fechar">✕</button>
   </div>
+  <div id="sheetPinyin"></div>
   <div id="sheetSentence"></div>
-  <div id="sheetLemma"></div>
-  <div id="sheetGloss" style="display:none"></div>
+  <div id="sheetBody"></div>
+  <div id="sentenceBox">
+    <h3>🈶 Tradução da frase inteira</h3>
+    <div id="sentenceTrans" class="blurred">…</div>
+    <button id="revealBtn">👁 Revelar</button>
+  </div>
+  <div id="charBox"><h3>🧩 Como o caractere é formado</h3><div id="charRows"></div></div>
+  <div id="popupBtns">
+    <button id="saveSentenceBtn">💾 Salvar frase</button>
+    <button id="repeatSentenceBtn">🔁 Ouvir a frase</button>
+    <button id="repeatSentenceSlowBtn">🐌 Frase devagar</button>
+  </div>
   <div id="statusRow">
     <button class="stBtn" data-status="unknown">🔴 Não sei</button>
     <button class="stBtn" data-status="learning">🟠 Aprendendo</button>
     <button class="stBtn" data-status="known">🟢 Sei</button>
     <button class="stBtn" data-status="ignored">⚫ Ignorar</button>
   </div>
-  <div id="tabs">
-    <button class="tab" data-tab="zh">English–中文</button>
-    <button class="tab" data-tab="en">English–English</button>
-    <button class="tab" data-tab="pt">Português BR</button>
-    <button class="tab" data-tab="ja">English–日本語</button>
-  </div>
-  <div id="sheetBody"></div>
   <button id="resumeBtn">▶ Continuar o vídeo</button>
 </div>
+<script src="hsk-data.js"></script>
+<script src="char-data.js"></script>
 <script>
 "use strict";
 var $ = function (id) { return document.getElementById(id); };
 var video = $("video"), subtitleBar = $("subtitleBar");
 var cues = [], currentCue = -1, offset = 0, seeking = false;
-var currentWord = "", currentSentence = "", currentTab = "zh";
-var currentUnit = null, statusMap = {}, colorsOn = true;
-try { statusMap = JSON.parse(localStorage.getItem("vl-status") || "{}") || {}; } catch (e) { statusMap = {}; }
-function saveStatusMap() { try { localStorage.setItem("vl-status", JSON.stringify(statusMap)); } catch (e) {} }
+var currentUnit = null, currentSentence = "", colorsOn = true;
+var pinyinOn = true, autoPauseOn = false, lastAutoPausedCue = -1, restoreRateAtCueEnd = false;
+var currentMeaning = "", currentSentenceTrans = "";
+var savedSentences = [];
+try { savedSentences = JSON.parse(localStorage.getItem("vl-zh-saved") || "[]") || []; } catch (e) { savedSentences = []; }
+function saveSavedSentences() { try { localStorage.setItem("vl-zh-saved", JSON.stringify(savedSentences)); } catch (e) {} }
+function toast(msg) {
+  var t = $("toast"); t.textContent = msg; t.classList.add("show");
+  setTimeout(function () { t.classList.remove("show"); }, 2400);
+}
+/*TONE-START*/
+var TONE_MARKS = { "ā":1,"ē":1,"ī":1,"ō":1,"ū":1,"ǖ":1,"á":2,"é":2,"í":2,"ó":2,"ú":2,"ǘ":2,
+  "ǎ":3,"ě":3,"ǐ":3,"ǒ":3,"ǔ":3,"ǚ":3,"à":4,"è":4,"ì":4,"ò":4,"ù":4,"ǜ":4 };
+function toneOfSyllable(syl) {
+  for (var i = 0; i < syl.length; i++) {
+    var t = TONE_MARKS[syl.charAt(i).toLowerCase()];
+    if (t) return t;
+  }
+  return 0;
+}
+function pinyinHtml(pinyin) {
+  if (!pinyin) return "";
+  return String(pinyin).split(/\s+/).filter(Boolean).map(function (syl) {
+    return '<span class="tone' + toneOfSyllable(syl) + '">' + esc(syl) + "</span>";
+  }).join(" ");
+}
+/*TONE-END*/
+var statusMap = {};
+try { statusMap = JSON.parse(localStorage.getItem("vl-zh-status") || "{}") || {}; } catch (e) { statusMap = {}; }
+function saveStatusMap() { try { localStorage.setItem("vl-zh-status", JSON.stringify(statusMap)); } catch (e) {} }
 function esc(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
     return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
@@ -249,758 +334,116 @@ function fmtTime(sec) {
   var m = Math.floor(sec / 60), s = Math.floor(sec % 60);
   return m + ":" + (s < 10 ? "0" : "") + s;
 }
+/* ---------- legenda: leitura do arquivo ---------- */
 function parseTime(t) {
-  t = String(t).trim().replace(",", ".");
-  var parts = t.split(":"), sec = 0, i;
-  for (i = 0; i < parts.length; i++) sec = sec * 60 + parseFloat(parts[i] || "0");
-  return sec;
+  var m = String(t).trim().replace(",", ".").match(/(?:(\d+):)?(\d{1,2}):(\d{2}(?:\.\d+)?)/);
+  if (!m) return 0;
+  return (parseInt(m[1] || "0", 10) * 3600) + (parseInt(m[2], 10) * 60) + parseFloat(m[3]);
 }
 function cleanCueText(t) {
-  return t.replace(/<[^>]*>/g, "").replace(/\{[^}]*\}/g, "")
-          .replace(/\\N/g, " ").replace(/\\h/g, " ")
-          .replace(/\s+/g, " ").trim();
+  return String(t || "")
+    .replace(/\{[^}]*\}/g, "")
+    .replace(/<[^>]+>/g, "")
+    .replace(/\\N/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 function parseSubtitles(text) {
-  text = text.replace(/^\uFEFF/, "");
-  var out = [], i, m;
-  if (/\[Script Info\]/i.test(text) || /^Dialogue:/im.test(text)) {
-    var lines = text.split(/\r?\n/);
-    for (i = 0; i < lines.length; i++) {
-      if (lines[i].indexOf("Dialogue:") !== 0) continue;
-      var fields = lines[i].slice(9).split(",");
-      if (fields.length < 10) continue;
-      var txt = cleanCueText(fields.slice(9).join(","));
-      if (txt) out.push({ start: parseTime(fields[1]), end: parseTime(fields[2]), text: txt });
-    }
+  var out = [];
+  var src = String(text || "").replace(/\r\n?/g, "\n").replace(/^﻿/, "");
+  if (/\[Events\]/i.test(src) || /^Dialogue:/im.test(src)) {
+    src.split("\n").forEach(function (line) {
+      if (!/^Dialogue:/i.test(line)) return;
+      var parts = line.slice(9).split(",");
+      if (parts.length < 10) return;
+      var start = parseTime(parts[1]), end = parseTime(parts[2]);
+      var txt = cleanCueText(parts.slice(9).join(","));
+      if (txt) out.push({ start: start, end: end, text: txt });
+    });
   } else {
-    var blocks = text.replace(/\r\n/g, "\n").split(/\n\n+/);
-    for (i = 0; i < blocks.length; i++) {
-      var bl = blocks[i].split("\n").filter(function (l) { return l.trim() !== ""; });
-      var ti = -1, j;
-      for (j = 0; j < bl.length; j++) { if (bl[j].indexOf("-->") >= 0) { ti = j; break; } }
-      if (ti < 0) continue;
-      m = bl[ti].match(/([\d:.,]+)\s*-->\s*([\d:.,]+)/);
-      if (!m) continue;
-      var body = cleanCueText(bl.slice(ti + 1).join(" "));
-      if (body) out.push({ start: parseTime(m[1]), end: parseTime(m[2]), text: body });
-    }
+    src.split(/\n\s*\n/).forEach(function (block) {
+      var lines = block.split("\n").filter(function (l) { return l.trim() !== ""; });
+      for (var i = 0; i < lines.length; i++) {
+        var m = lines[i].match(/(\d{1,2}:\d{2}:\d{2}[,.]\d+|\d{1,2}:\d{2}[,.]\d+)\s*-->\s*(\d{1,2}:\d{2}:\d{2}[,.]\d+|\d{1,2}:\d{2}[,.]\d+)/);
+        if (m) {
+          var txt = cleanCueText(lines.slice(i + 1).join(" "));
+          if (txt) out.push({ start: parseTime(m[1]), end: parseTime(m[2]), text: txt });
+          break;
+        }
+      }
+    });
   }
   out.sort(function (a, b) { return a.start - b.start; });
   return out;
 }
-function normalizeWord(w) {
-  return String(w || "").toLowerCase()
-    .replace(/^[^a-zà-öø-ÿā-ſ']+/i, "").replace(/[^a-zà-öø-ÿā-ſ']+$/i, "")
-    .replace(/'s$/, "").replace(/^'+|'+$/g, "");
+/*PARSER-START*/
+/* ---------- separação do chinês em palavras/expressões ---------- */
+var WORDS = (typeof HSK_WORDS !== "undefined") ? HSK_WORDS : {};
+var TRAD2SIMP = (typeof HSK_TRAD !== "undefined") ? HSK_TRAD : {};
+var MAX_WORD_LEN = 6;
+var FUNCTION_CHARS = {};
+("的了是我你他她它我们在有和不这那就也都还很吗呢吧啊把被让给对从到上下里中个们之其而与或但个" +
+ "一二三四五六七八九十百千万两第年月日时分秒点些每各某谁什么哪怎么为什么").split("").forEach(function (c) {
+  FUNCTION_CHARS[c] = 1;
+});
+function isHanzi(ch) {
+  var code = ch.charCodeAt(0);
+  return (code >= 0x4E00 && code <= 0x9FFF) || (code >= 0x3400 && code <= 0x4DBF);
 }
-function wordForms(w) {
-  var forms = [w];
-  function add(f) { if (f && f.length > 1 && forms.indexOf(f) < 0) forms.push(f); }
-  if (/ies$/.test(w)) add(w.slice(0, -3) + "y");
-  if (/es$/.test(w)) add(w.slice(0, -2));
-  if (/s$/.test(w) && !/ss$/.test(w)) add(w.slice(0, -1));
-  if (/ing$/.test(w)) { add(w.slice(0, -3)); add(w.slice(0, -3) + "e"); }
-  if (/ed$/.test(w)) { add(w.slice(0, -2)); add(w.slice(0, -1)); }
-  if (/ly$/.test(w)) add(w.slice(0, -2));
-  return forms;
+function simpOf(text) {
+  if (WORDS[text]) return text;
+  if (TRAD2SIMP[text]) return TRAD2SIMP[text];
+  return null;
 }
-
-var EXPRESSIONS = {
-"look up": "procurar (num dicionário/lista)",
-"give up": "desistir",
-"pick up": "pegar; buscar",
-"find out": "descobrir",
-"come up with": "inventar; propor",
-"put off": "adiar",
-"run into": "encontrar por acaso",
-"get along": "dar-se bem",
-"take care of": "cuidar de",
-"turn on": "ligar",
-"turn off": "desligar",
-"wake up": "acordar",
-"grow up": "crescer",
-"show up": "aparecer",
-"end up": "acabar (fazendo algo)",
-"figure out": "entender; resolver",
-"hang out": "passar tempo juntos",
-"work out": "exercitar-se; funcionar",
-"carry on": "continuar",
-"break down": "quebrar; parar de funcionar",
-"check out": "conferir; fazer checkout",
-"drop off": "deixar; entregar",
-"fill in": "preencher",
-"get over": "superar",
-"go on": "continuar",
-"hold on": "esperar; segurar",
-"keep up": "acompanhar o ritmo",
-"let down": "decepcionar",
-"look after": "cuidar de",
-"look forward to": "aguardar ansiosamente",
-"make up": "inventar; fazer as pazes",
-"pass away": "falecer",
-"put on": "vestir; colocar",
-"set up": "montar; configurar",
-"take off": "tirar (roupa); decolar",
-"try on": "experimentar (roupa)",
-"turn down": "recusar; abaixar o volume",
-"use up": "consumir tudo",
-"watch out": "tomar cuidado",
-"bring up": "mencionar; criar (filhos)",
-"call off": "cancelar",
-"come back": "voltar",
-"cut off": "cortar; interromper",
-"do over": "refazer",
-"get back": "voltar; recuperar",
-"get rid of": "livrar-se de",
-"give back": "devolver",
-"go ahead": "prosseguir; ir em frente",
-"hang up": "desligar (telefone)",
-"hold back": "conter; segurar",
-"keep on": "continuar",
-"lay off": "demitir",
-"leave out": "deixar de fora; omitir",
-"let in": "deixar entrar",
-"look into": "investigar",
-"move on": "seguir em frente",
-"pass out": "desmaiar",
-"pay back": "pagar de volta",
-"pick out": "escolher",
-"point out": "apontar; ressaltar",
-"pull over": "encostar (o carro)",
-"put away": "guardar",
-"run away": "fugir",
-"run out of": "ficar sem",
-"send back": "devolver; mandar de volta",
-"set off": "partir; desencadear",
-"shut down": "fechar; desligar",
-"sign up": "inscrever-se",
-"sit down": "sentar-se",
-"slow down": "desacelerar",
-"stand up": "levantar-se",
-"stick to": "manter-se fiel a",
-"take back": "retirar o que disse; devolver",
-"talk over": "conversar sobre",
-"think over": "refletir sobre",
-"throw away": "jogar fora",
-"turn around": "virar-se; dar meia-volta",
-"turn into": "transformar-se em",
-"write down": "anotar",
-"bring back": "trazer de volta",
-"call back": "ligar de volta",
-"clean up": "limpar; arrumar",
-"give away": "doar; revelar",
-"hand in": "entregar",
-"hold up": "atrasar; sustentar",
-"pass down": "passar adiante; transmitir",
-"pay off": "quitar; valer a pena",
-"pull down": "derrubar; abaixar",
-"put back": "colocar de volta",
-"put down": "abaixar; pousar",
-"shut off": "desligar; fechar",
-"sort out": "resolver; organizar",
-"take away": "levar embora; tirar",
-"tear down": "demolir",
-"turn up": "aparecer; aumentar o volume",
-"wrap up": "concluir; embrulhar",
-"back up": "fazer backup; recuar",
-"blow up": "explodir",
-"break in": "invadir; arrombar",
-"break out": "irromper; fugir",
-"break up": "terminar (relacionamento); separar",
-"bring about": "causar; provocar",
-"bring down": "derrubar; reduzir",
-"build up": "acumular; desenvolver",
-"call for": "exigir; pedir",
-"calm down": "acalmar-se",
-"carry out": "realizar; executar",
-"catch up": "alcançar; pôr em dia",
-"cheer up": "animar-se",
-"come across": "deparar-se com",
-"come along": "acompanhar; surgir",
-"come apart": "desmontar; desfazer-se",
-"come down with": "pegar (doença)",
-"come in": "entrar",
-"come out": "sair; revelar-se",
-"come over": "vir visitar",
-"come through": "passar por; conseguir",
-"count on": "contar com",
-"cut down": "reduzir",
-"deal with": "lidar com",
-"die down": "diminuir; acalmar",
-"dress up": "vestir-se bem; fantasiar-se",
-"drop by": "passar rapidamente",
-"drop out": "abandonar; desistir",
-"eat out": "comer fora",
-"fall apart": "desmoronar; despedaçar-se",
-"fall behind": "ficar para trás",
-"fall down": "cair",
-"fall for": "apaixonar-se por; cair em (golpe)",
-"fill out": "preencher (formulário)",
-"fill up": "encher",
-"get ahead": "progredir",
-"get away": "escapar",
-"get away with": "sair impune",
-"get by": "virar-se; sobreviver",
-"get down": "descer; abaixar-se",
-"get in": "entrar",
-"get into": "entrar em; envolver-se com",
-"get off": "descer (de veículo)",
-"get on": "subir (em veículo); dar-se bem",
-"get out": "sair",
-"get through": "atravessar; conseguir contato",
-"get together": "reunir-se",
-"get up": "levantar-se",
-"give in": "ceder",
-"give out": "distribuir; acabar",
-"go after": "perseguir; ir atrás de",
-"go away": "ir embora",
-"go back": "voltar",
-"go down": "descer; diminuir",
-"go for": "escolher; optar por",
-"go off": "disparar (alarme); estragar",
-"go out": "sair",
-"go through": "passar por; examinar",
-"go up": "subir; aumentar",
-"hand out": "distribuir",
-"hand over": "entregar",
-"hang around": "ficar por perto",
-"hold onto": "segurar firme; manter",
-"hurry up": "apressar-se",
-"join in": "participar; juntar-se",
-"keep away": "manter afastado",
-"keep out": "manter fora; não entrar",
-"kick out": "expulsar",
-"knock down": "derrubar; atropelar",
-"knock out": "nocautear; derrubar",
-"let out": "deixar sair; soltar",
-"light up": "iluminar; acender",
-"lock up": "trancar",
-"log in": "entrar (na conta)",
-"log out": "sair (da conta)",
-"look around": "olhar ao redor",
-"look back": "olhar para trás; relembrar",
-"look down on": "desprezar",
-"look for": "procurar",
-"look out": "tomar cuidado",
-"look over": "examinar; revisar",
-"look through": "folhear; examinar",
-"look up to": "admirar; respeitar",
-"make out": "distinguir; entender",
-"piece of cake": "moleza",
-"break the ice": "quebrar o gelo",
-"under the weather": "indisposto",
-"hit the books": "estudar muito",
-"break a leg": "boa sorte",
-"spill the beans": "revelar o segredo",
-"hit the road": "pegar a estrada",
-"in the same boat": "no mesmo barco",
-"on cloud nine": "nas nuvens; muito feliz",
-"bite the bullet": "encarar com coragem",
-"cut corners": "economizar cortando qualidade",
-"get out of hand": "sair do controle",
-"hang in there": "aguente firme",
-"miss the boat": "perder a oportunidade",
-"no pain no gain": "sem esforço, sem ganho",
-"on the ball": "atento; competente",
-"rain cats and dogs": "chover muito",
-"sit on the fence": "ficar em cima do muro",
-"speak of the devil": "falando do diabo",
-"a blessing in disguise": "mal que vem para bem",
-"beat around the bush": "enrolar; não ir direto ao ponto",
-"better late than never": "antes tarde do que nunca",
-"break the bank": "custar muito caro",
-"call it a day": "encerrar por hoje",
-"down to earth": "pé no chão; prático",
-"feel blue": "sentir-se triste",
-"get a second wind": "recuperar o fôlego",
-"go the extra mile": "esforçar-se além do esperado",
-"hit the sack": "ir dormir",
-"in hot water": "em apuros",
-"keep an eye on": "ficar de olho em",
-"on thin ice": "em situação arriscada",
-"out of the blue": "do nada",
-"rule of thumb": "regra geral",
-"see eye to eye": "concordar plenamente",
-"so far so good": "até aqui, tudo bem",
-"through thick and thin": "nos bons e maus momentos",
-"under the table": "por baixo dos panos",
-"up to you": "você decide",
-"when pigs fly": "nunca; nem em sonho",
-"wild goose chase": "busca inútil",
-"time flies": "o tempo voa",
-"up in the air": "incerto; em aberto",
-"jump on the bandwagon": "seguir a moda",
-"elephant in the room": "problema óbvio ignorado",
-"burn the midnight oil": "trabalhar até tarde",
-"in a nutshell": "em resumo",
-"by the book": "conforme as regras",
-"face the music": "encarar as consequências",
-"get cold feet": "ficar com medo; amarelar",
-"in the long run": "a longo prazo",
-"in the short term": "a curto prazo",
-"know by heart": "saber de cor",
-"let bygones be bygones": "deixar o passado para trás",
-"make ends meet": "fechar as contas; sobreviver financeiramente",
-"off the record": "extraoficialmente",
-"on second thought": "pensando bem",
-"out of nowhere": "do nada",
-"out of place": "fora de lugar; deslocado",
-"over the moon": "muito feliz",
-"pass the buck": "empurrar a responsabilidade",
-"play it safe": "agir com cautela",
-"pull the plug": "encerrar; desligar",
-"read between the lines": "ler nas entrelinhas",
-"ring a bell": "soar familiar",
-"rock the boat": "causar problemas",
-"second to none": "incomparável; o melhor",
-"shoot for the stars": "mirar alto",
-"take the cake": "ser o cúmulo",
-"the last straw": "a gota d'água",
-"think outside the box": "pensar fora da caixa",
-"tie the knot": "casar-se",
-"under the radar": "despercebido",
-"up for grabs": "disponível para quem quiser",
-"walk on eggshells": "pisar em ovos",
-"weather the storm": "superar a crise",
-"in black and white": "por escrito; preto no branco",
-"behind the scenes": "nos bastidores",
-"beside the point": "irrelevante; fora de questão",
-"cost a fortune": "custar uma fortuna",
-"draw the line": "traçar um limite",
-"get the ball rolling": "começar; dar início",
-"go cold turkey": "parar de repente",
-"have second thoughts": "repensar; ficar em dúvida",
-"in the dark": "sem saber; no escuro",
-"of course": "claro; é claro",
-"at least": "pelo menos",
-"a lot of": "muito; muitos",
-"kind of": "meio que; um pouco",
-"sort of": "meio que; de certa forma",
-"as soon as": "assim que",
-"in front of": "na frente de",
-"by the way": "a propósito",
-"right now": "agora mesmo",
-"a little bit": "um pouquinho",
-"a few": "alguns",
-"a couple of": "alguns; um par de",
-"in fact": "na verdade",
-"in general": "em geral",
-"in other words": "em outras palavras",
-"on the other hand": "por outro lado",
-"for example": "por exemplo",
-"for instance": "por exemplo",
-"as well as": "assim como; além de",
-"as long as": "desde que; contanto que",
-"even though": "embora; apesar de",
-"in spite of": "apesar de",
-"because of": "por causa de",
-"instead of": "em vez de",
-"according to": "de acordo com",
-"in addition": "além disso",
-"in the end": "no fim; afinal",
-"at first": "no início; a princípio",
-"at last": "finalmente",
-"at the moment": "no momento",
-"right away": "imediatamente",
-"all of a sudden": "de repente",
-"in a hurry": "com pressa",
-"in trouble": "em apuros",
-"in love": "apaixonado",
-"in charge of": "responsável por",
-"in common": "em comum",
-"in danger": "em perigo",
-"in detail": "em detalhes",
-"in order to": "para; a fim de",
-"in public": "em público",
-"in secret": "em segredo",
-"in time": "a tempo",
-"on time": "pontualmente; no horário",
-"on purpose": "de propósito",
-"on sale": "em promoção",
-"on vacation": "de férias",
-"on duty": "de plantão; de serviço",
-"on foot": "a pé",
-"on the way": "a caminho",
-"out of order": "fora de serviço; quebrado",
-"out of breath": "sem fôlego",
-"out of date": "desatualizado; vencido",
-"out of stock": "esgotado; fora de estoque",
-"out of work": "desempregado",
-"up to date": "atualizado",
-"by accident": "por acidente",
-"by chance": "por acaso",
-"by heart": "de cor",
-"by mistake": "por engano",
-"by yourself": "sozinho; por conta própria",
-"at home": "em casa",
-"at work": "no trabalho",
-"at school": "na escola",
-"at night": "à noite",
-"at once": "de uma vez; imediatamente",
-"at risk": "em risco",
-"at the same time": "ao mesmo tempo",
-"for a while": "por um tempo",
-"for free": "de graça",
-"for good": "para sempre; definitivamente",
-"for sure": "com certeza",
-"for the first time": "pela primeira vez",
-"for the last time": "pela última vez",
-"no longer": "não mais",
-"no wonder": "não é à toa; não admira",
-"not at all": "de forma alguma; de nada",
-"not yet": "ainda não",
-"once again": "mais uma vez",
-"over and over": "repetidamente",
-"sooner or later": "mais cedo ou mais tarde",
-"step by step": "passo a passo",
-"day by day": "dia a dia",
-"more and more": "cada vez mais",
-"less and less": "cada vez menos",
-"first of all": "antes de tudo",
-"after all": "afinal de contas",
-"all right": "tudo bem; certo",
-"all the time": "o tempo todo",
-"all over": "por toda parte",
-"a bit": "um pouco",
-"a great deal": "muito; bastante",
-"a number of": "vários; diversos",
-"a pair of": "um par de",
-"a piece of": "um pedaço de",
-"a sense of": "uma sensação de",
-"a variety of": "uma variedade de",
-"take a look": "dar uma olhada",
-"take a break": "fazer uma pausa",
-"take a seat": "sentar-se",
-"take a shower": "tomar banho (de chuveiro)",
-"take a walk": "dar uma volta; caminhar",
-"take part in": "participar de",
-"take place": "acontecer; ocorrer",
-"take advantage of": "aproveitar; tirar vantagem de",
-"make a decision": "tomar uma decisão",
-"make a difference": "fazer diferença",
-"make a mistake": "cometer um erro",
-"make an effort": "fazer um esforço",
-"make friends": "fazer amigos",
-"make money": "ganhar dinheiro",
-"make sense": "fazer sentido",
-"make sure": "certificar-se",
-"make the bed": "arrumar a cama",
-"pay attention": "prestar atenção",
-"pay a visit": "fazer uma visita",
-"do homework": "fazer a lição de casa",
-"do the dishes": "lavar a louça",
-"do business": "fazer negócios",
-"do damage": "causar dano",
-"do research": "fazer pesquisa",
-"do the laundry": "lavar a roupa",
-"have a good time": "divertir-se",
-"have a look": "dar uma olhada",
-"have fun": "divertir-se",
-"have breakfast": "tomar café da manhã",
-"have lunch": "almoçar",
-"have dinner": "jantar",
-"have a shower": "tomar banho",
-"have a rest": "descansar",
-"get a job": "conseguir um emprego",
-"get a haircut": "cortar o cabelo",
-"get dressed": "vestir-se",
-"get married": "casar-se",
-"get lost": "perder-se",
-"get ready": "preparar-se",
-"get sick": "ficar doente",
-"get tired": "ficar cansado",
-"get used to": "acostumar-se a",
-"keep a secret": "guardar um segredo",
-"keep a promise": "cumprir uma promessa",
-"keep in mind": "ter em mente",
-"keep in touch": "manter contato",
-"break a promise": "quebrar uma promessa",
-"break a record": "quebrar um recorde",
-"break the law": "infringir a lei",
-"catch a cold": "pegar um resfriado",
-"catch a bus": "pegar um ônibus",
-"catch fire": "pegar fogo",
-"catch sight of": "avistar",
-"save money": "economizar dinheiro",
-"save time": "economizar tempo",
-"save energy": "economizar energia",
-"spend time": "passar tempo",
-"spend money": "gastar dinheiro",
-"waste time": "perder tempo",
-"tell a story": "contar uma história",
-"tell a joke": "contar uma piada",
-"tell the truth": "dizer a verdade",
-"tell a lie": "contar uma mentira",
-"ask a question": "fazer uma pergunta",
-"ask for help": "pedir ajuda",
-"answer the phone": "atender o telefone",
-"lose weight": "perder peso",
-"lose patience": "perder a paciência",
-"lose control": "perder o controle",
-"gain weight": "ganhar peso",
-"change clothes": "trocar de roupa",
-"hold hands": "dar as mãos",
-"shake hands": "apertar as mãos",
-"fall in love": "apaixonar-se",
-"last but not least": "por último, mas não menos importante",
-"in addition to": "além de",
-"as a result": "como resultado",
-"in case of": "em caso de"
-};
-Object.assign(EXPRESSIONS, {"a blessing in disguise": "um mal que veio para o bem", "a little bit": "um pouquinho", "a lot of": "muito; muitos", "a piece of cake": "moleza; muito fácil", "all of a sudden": "de repente", "as long as": "desde que; contanto que", "as soon as": "assim que", "as well as": "assim como; além de", "ask for help": "pedir ajuda", "at least": "pelo menos", "at the moment": "no momento", "at the same time": "ao mesmo tempo", "beat around the bush": "enrolar; não ir direto ao ponto", "better late than never": "antes tarde do que nunca", "bite the bullet": "aguentar firme; encarar", "break a leg": "boa sorte! (teatro)", "break the ice": "quebrar o gelo", "burn the midnight oil": "trabalhar/estudar até tarde da noite", "by the way": "a propósito; aliás", "call it a day": "encerrar por hoje", "catch sight of": "avistar; ver de relance", "change clothes": "trocar de roupa", "come up with": "ter (uma ideia); inventar", "cost an arm and a leg": "custar os olhos da cara", "cutting corners": "cortando caminho; economizando na qualidade", "down to earth": "pé no chão; simples", "even though": "mesmo que; embora", "first of all": "antes de tudo", "for the first time": "pela primeira vez", "get along with": "se dar bem com", "get out of hand": "sair do controle", "get rid of": "se livrar de", "get used to": "se acostumar com", "go the extra mile": "fazer um esforço extra", "hang in there": "aguenta firme", "have a good time": "se divertir", "hit the books": "começar a estudar", "hit the road": "pegar a estrada; ir embora", "hit the sack": "ir dormir", "in charge of": "responsável por; encarregado de", "in front of": "na frente de", "in hot water": "em apuros", "in other words": "em outras palavras", "in spite of": "apesar de", "in the end": "no fim; no final", "in the same boat": "no mesmo barco", "jump on the bandwagon": "entrar na onda; seguir a moda", "keep an eye on": "ficar de olho em", "keep in touch": "manter contato", "kill two birds with one stone": "matar dois coelhos com uma cajadada só", "kind of": "meio que; tipo", "last but not least": "por último, mas não menos importante", "let the cat out of the bag": "contar o segredo sem querer", "look forward to": "aguardar ansiosamente; mal posso esperar", "lose patience": "perder a paciência", "make sense": "fazer sentido", "make sure": "garantir; certificar-se", "miss the boat": "perder a oportunidade", "no pain no gain": "sem esforço, sem resultado", "of course": "claro; é claro", "on cloud nine": "nas nuvens; muito feliz", "on the ball": "ligado; esperto", "on the other hand": "por outro lado", "on thin ice": "em situação delicada", "once in a blue moon": "muito raramente; uma vez na vida e outra na morte", "out of the blue": "do nada; de repente", "over and over": "repetidas vezes", "pay attention to": "prestar atenção em", "put up with": "tolerar; aguentar", "rain cats and dogs": "chover canivete; chover muito", "right now": "agora mesmo", "rule of thumb": "regra geral prática", "run out of": "ficar sem", "see eye to eye": "concordar; ver do mesmo jeito", "sit on the fence": "ficar em cima do muro", "so far so good": "até agora, tudo bem", "sooner or later": "mais cedo ou mais tarde", "sort of": "meio que; tipo", "speak of the devil": "falando no diabo... (ele aparece)", "spill the beans": "contar o segredo", "step by step": "passo a passo", "take advantage of": "aproveitar; tirar vantagem de", "take care of": "cuidar de", "take part in": "participar de", "take with a grain of salt": "não levar totalmente a sério", "tell the truth": "dizer a verdade", "the best of both worlds": "o melhor dos dois mundos", "the elephant in the room": "o problema óbvio que ninguém menciona", "through thick and thin": "na alegria e na tristeza; em todas as situações", "under the weather": "meio doente; indisposto", "up in the air": "incerto; no ar", "when pigs fly": "quando as galinhas criarem dentes; nunca", "wild goose chase": "busca inútil; correr atrás do vento"});
-delete EXPRESSIONS["a piece of"];
-/*PARSER-BEGIN*/
-/* ---------- Migaku-style parsing: lemmatizer + expressions + status ---------- */
-var IRREGULAR = {
-  "am":"be","is":"be","are":"be","was":"be","were":"be","been":"be","being":"be",
-  "has":"have","had":"have","having":"have","does":"do","did":"do","done":"do","doing":"do",
-  "went":"go","gone":"go","goes":"go","going":"go","came":"come","coming":"come",
-  "took":"take","taken":"take","taking":"take","gave":"give","given":"give","giving":"give",
-  "saw":"see","seen":"see","seeing":"see","got":"get","gotten":"get","getting":"get",
-  "made":"make","making":"make","said":"say","saying":"say","knew":"know","known":"know",
-  "thought":"think","brought":"bring","bought":"buy","caught":"catch","taught":"teach",
-  "found":"find","told":"tell","became":"become","left":"leave","felt":"feel","put":"put",
-  "meant":"mean","kept":"keep","let":"let","began":"begin","begun":"begin","seemed":"seem",
-  "helped":"help","talked":"talk","turned":"turn","started":"start","showed":"show","shown":"show",
-  "heard":"hear","played":"play","ran":"run","running":"run","moved":"move","lived":"live",
-  "believed":"believe","held":"hold","wrote":"write","written":"write","writing":"write",
-  "sat":"sit","sitting":"sit","stood":"stand","lost":"lose","losing":"lose","paid":"pay",
-  "met":"meet","continued":"continue","set":"set","learned":"learn","learnt":"learn",
-  "changed":"change","led":"lead","understood":"understand","watched":"watch","followed":"follow",
-  "stopped":"stop","created":"create","spoke":"speak","spoken":"speak","speaking":"speak",
-  "read":"read","allowed":"allow","added":"add","spent":"spend","grew":"grow","grown":"grow",
-  "opened":"open","walked":"walk","won":"win","winning":"win","taught":"teach","offered":"offer",
-  "remembered":"remember","considered":"consider","appeared":"appear","bought":"buy","waited":"wait",
-  "served":"serve","died":"die","dying":"die","sent":"send","expected":"expect","built":"build",
-  "stayed":"stay","fell":"fall","fallen":"fall","cut":"cut","reached":"reach","killed":"kill",
-  "remained":"remain","suggested":"suggest","raised":"raise","passed":"pass","sold":"sell",
-  "required":"require","reported":"report","decided":"decide","pulled":"pull","broke":"break",
-  "broken":"break","chose":"choose","chosen":"choose","choosing":"choose","drove":"drive",
-  "driven":"drive","driving":"drive","ate":"eat","eaten":"eat","eating":"eat","drank":"drink",
-  "drunk":"drink","sang":"sing","sung":"sing","swam":"swim","swimming":"swim","forgot":"forget",
-  "forgotten":"forget","forgave":"forgive","forgiven":"forgive","froze":"freeze","frozen":"freeze",
-  "hid":"hide","hidden":"hide","hiding":"hide","bit":"bite","bitten":"bite","blew":"blow",
-  "blown":"blow","drew":"draw","drawn":"draw","flew":"fly","flown":"fly","shook":"shake",
-  "shaken":"shake","stole":"steal","stolen":"steal","tore":"tear","torn":"tear","woke":"wake",
-  "woken":"wake","wore":"wear","worn":"wear","beat":"beat","beaten":"beat","lay":"lie",
-  "lain":"lie","lying":"lie","laid":"lay","shot":"shoot","slept":"sleep","swept":"sweep",
-  "wept":"weep","dealt":"deal","dug":"dig","hung":"hang","lit":"light","rode":"ride",
-  "ridden":"ride","rang":"ring","rung":"ring","rose":"rise","risen":"rise","shone":"shine",
-  "sank":"sink","sunk":"sink","slid":"slide","stuck":"stick","struck":"strike","swore":"swear",
-  "sworn":"swear","swung":"swing","threw":"throw","thrown":"throw","underwent":"undergo",
-  "withdrew":"withdraw","withstood":"withstand","arose":"arise","awoke":"awake","bore":"bear",
-  "born":"bear","bent":"bend","bound":"bind","bled":"bleed","bred":"breed","clung":"cling",
-  "crept":"creep","dwelt":"dwell","fed":"feed","fled":"flee","flung":"fling","forbade":"forbid",
-  "forbidden":"forbid","ground":"grind","knelt":"kneel","leapt":"leap","lent":"lend","leant":"lean",
-  "meant":"mean","overcame":"overcome","overtook":"overtake","sought":"seek","spat":"spit",
-  "spun":"spin","sprang":"spring","sprung":"spring","stank":"stink","stung":"sting",
-  "strode":"stride","striven":"strive","strove":"strive","swelled":"swell","swollen":"swell",
-  "trod":"tread","trodden":"tread","undid":"undo","undone":"undo","upset":"upset","wound":"wind",
-  "children":"child","men":"man","women":"woman","feet":"foot","teeth":"tooth","mice":"mouse",
-  "geese":"goose","people":"person","lives":"life","wives":"wife","knives":"knife","leaves":"leaf",
-  "wolves":"wolf","tomatoes":"tomato","potatoes":"potato","heroes":"hero","oxen":"ox",
-  "better":"good","best":"good","worse":"bad","worst":"bad","more":"much","most":"much",
-  "less":"little","least":"little","farther":"far","farthest":"far","further":"far","furthest":"far",
-  "elder":"old","eldest":"old","gently":"gentle","truly":"true","wholly":"whole","fully":"full",
-  "daily":"day","early":"early","only":"only","really":"really","very":"very","probably":"probably",
-  "actually":"actually","finally":"finally","usually":"usually","recently":"recently",
-  "suddenly":"suddenly","certainly":"certainly","especially":"especially","generally":"generally",
-  "simply":"simply","exactly":"exactly","directly":"directly","immediately":"immediately",
-  "completely":"completely","totally":"totally","basically":"basically","literally":"literally",
-  "seriously":"seriously","obviously":"obviously","hopefully":"hopefully","luckily":"luckily",
-  "happily":"happily","easily":"easily","quickly":"quickly","slowly":"slowly","carefully":"carefully",
-  "quietly":"quietly","loudly":"loudly","softly":"softly","hardly":"hardly","nearly":"nearly",
-  "mostly":"mostly","mainly":"mainly","nearly":"nearly","almost":"almost","already":"already",
-  "news":"news","series":"series","species":"species","means":"means","this":"this","yes":"yes",
-  "thanks":"thank","clothes":"clothes","scissors":"scissors","glasses":"glasses"
-};
-var FUNCTION_WORDS = {};
-("the a an and or but if then else when while although because so as than that this these those " +
- "i you he she it we they me him her us them my your his its our their mine yours hers ours theirs " +
- "myself yourself himself herself itself ourselves yourselves themselves am is are was were be been being " +
- "have has had having do does did doing done will would shall should can could may might must ought " +
- "of at by for with about against between into through during before after above below to from up down " +
- "in out on off over under again further once here there all any both each few more most other some such " +
- "no nor not only own same too very just also now who whom whose which what where why how " +
- "one two three four five six seven eight nine ten first second third mr mrs miss dr " +
- "im youre hes shes its were theyre ive weve theyve id youd hed wed theyd ill youll hell well theyll " +
- "dont doesnt didnt cant couldnt wont wouldnt isnt arent wasnt werent havent hasnt hadnt shouldnt " +
- "lets thats whats heres theres oh yeah yes no ok okay well right like get got go going come " +
- "thing things way ways lot bit kind sort stuff").split(" ").forEach(function (w) { FUNCTION_WORDS[w] = 1; });
-
-function lemmaOf(raw) {
-  var w = String(raw || "").toLowerCase().replace(/’/g, "'");
-  w = w.replace(/^[^a-zà-öø-ÿ']+/, "").replace(/[^a-zà-öø-ÿ']+$/, "");
-  if (!w) return w;
-  if (IRREGULAR[w]) return IRREGULAR[w];
-  if (/n't$/.test(w)) {
-    var stemN = w.slice(0, -3);
-    if (stemN === "ca") return "can";
-    if (stemN === "wo") return "will";
-    if (stemN === "sha") return "shall";
-    if (stemN === "ain") return "be";
-    return lemmaOf(stemN);
-  }
-  if (/'(s|re|ve|ll|d|m)$/.test(w)) return lemmaOf(w.split("'")[0]);
-  if (w.length > 4 && /ies$/.test(w)) return w.slice(0, -3) + "y";
-  if (w.length > 4 && /ied$/.test(w)) return w.slice(0, -3) + "y";
-  if (w.length > 5 && /ying$/.test(w)) return w.slice(0, -4) + "ie";
-  if (w.length > 4 && /ing$/.test(w)) {
-    var s = w.slice(0, -3);
-    if (/(.)\1$/.test(s) && !/[aeiousl]$/.test(s.slice(-1))) return s.slice(0, -1);
-    if (/[^aeiou][aeiou][^aeiouwxy]$/.test(s)) return s + "e";
-    return s;
-  }
-  if (w.length > 3 && /ed$/.test(w)) {
-    var e = w.slice(0, -2);
-    if (/(.)\1$/.test(e) && !/[aeiousl]$/.test(e.slice(-1))) return e.slice(0, -1);
-    if (/[^aeiou][aeiou][^aeiouwxy]$/.test(e)) return e + "e";
-    return e;
-  }
-  if (w.length > 4 && /(ches|shes|sses|xes|zes|oes)$/.test(w)) return w.slice(0, -2);
-  if (w.length > 3 && /men$/.test(w)) return w.slice(0, -3) + "man";
-  if (w.length > 4 && /ier$/.test(w)) return w.slice(0, -3) + "y";
-  if (w.length > 5 && /iest$/.test(w)) return w.slice(0, -4) + "y";
-  if (w.length > 4 && /(.)\1er$/.test(w)) return w.slice(0, -3);
-  if (w.length > 5 && /(.)\1est$/.test(w)) return w.slice(0, -4);
-  if (w.length > 4 && /er$/.test(w) && /[^aeiou][aeiou][^aeiouwxy]er$/.test(w)) return w.slice(0, -2) + "e";
-  if (w.length > 5 && /est$/.test(w) && /[^aeiou][aeiou][^aeiouwxy]est$/.test(w)) return w.slice(0, -3) + "e";
-  if (w.length > 3 && /s$/.test(w) && !/(ss|us|is)$/.test(w)) return w.slice(0, -1);
-  return w;
-}
-function lemmaCandidates(raw) {
-  var w = String(raw || "").toLowerCase().replace(/’/g, "'");
-  var out = [lemmaOf(w)];
-  function add(f) { if (f && out.indexOf(f) < 0) out.push(f); }
-  add(w);
-  if (/'(s|re|ve|ll|d|m)$/.test(w)) add(w.split("'")[0]);
-  if (/ing$/.test(w)) { add(w.slice(0, -3)); add(w.slice(0, -3) + "e"); }
-  if (/ed$/.test(w)) { add(w.slice(0, -2)); add(w.slice(0, -1)); }
-  if (/ies$/.test(w)) add(w.slice(0, -3) + "y");
-  if (/es$/.test(w)) add(w.slice(0, -2));
-  if (/s$/.test(w)) add(w.slice(0, -1));
-  if (/ly$/.test(w)) add(w.slice(0, -2));
-  return out;
-}
-/* expression index built from EXPRESSIONS (defined below) */
-var EXPR_INDEX = null;
-function buildExprIndex() {
-  EXPR_INDEX = {};
-  Object.keys(EXPRESSIONS).forEach(function (key) {
-    var lemmas = key.split(" ").map(function (p) { return lemmaOf(p); });
-    var first = lemmas[0];
-    if (!EXPR_INDEX[first]) EXPR_INDEX[first] = [];
-    EXPR_INDEX[first].push({ key: key, lemmas: lemmas, gloss: EXPRESSIONS[key] });
-  });
-  Object.keys(EXPR_INDEX).forEach(function (k) {
-    EXPR_INDEX[k].sort(function (a, b) { return b.lemmas.length - a.lemmas.length; });
-  });
-}
-var PRONOUNS = { it:1, them:1, him:1, her:1, me:1, us:1, you:1, this:1, that:1, these:1, those:1 };
-function tokenizeCue(text) {
-  var re = /\s+|[A-Za-zÀ-ÖØ-öø-ÿĀ-ſ]+(?:['’-][A-Za-zÀ-ÖØ-öø-ÿĀ-ſ]+)*|[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff]|[^\s]/g;
-  var tokens = [], m;
-  while ((m = re.exec(text)) !== null) {
-    var tok = m[0];
-    var isWord = /[A-Za-zÀ-ÖØ-öø-ÿĀ-ſ\u3040-\u30ff\u3400-\u9fff]/.test(tok);
-    tokens.push({ text: tok, word: isWord, lemma: isWord ? lemmaOf(tok) : null,
-                  cands: isWord ? lemmaCandidates(tok) : null });
-  }
-  return tokens;
-}
-function sepBlocks(sepText) { return /[.!?;:\n]/.test(sepText); }
-/* Parse one cue text into units. Unit: {text, key, expr, gloss, startTok, endTok} where
-   startTok/endTok index into tokens (inclusive). Seps between units are not in any unit. */
 function parseCue(text) {
-  if (!EXPR_INDEX) buildExprIndex();
-  var tokens = tokenizeCue(text);
-  var wordIdx = [];
-  tokens.forEach(function (t, i) { if (t.word) wordIdx.push(i); });
-  var units = [];
-  var wi = 0;
-  while (wi < wordIdx.length) {
-    var ti = wordIdx[wi];
-    var tok = tokens[ti];
-    var best = null;
-    var candLists = [tok.lemma].concat(tok.cands);
-    var seenFirst = {};
-    for (var ci = 0; ci < candLists.length; ci++) {
-      var first = candLists[ci];
-      if (seenFirst[first]) continue;
-      seenFirst[first] = 1;
-      var exprs = EXPR_INDEX[first] || [];
-      for (var ei = 0; ei < exprs.length; ei++) {
-        var ex = exprs[ei];
-        /* contiguous match */
-        var ok = true, k;
-        for (k = 1; k < ex.lemmas.length; k++) {
-          var nwi = wi + k;
-          if (nwi >= wordIdx.length) { ok = false; break; }
-          var nt = tokens[wordIdx[nwi]];
-          if (nt.cands.indexOf(ex.lemmas[k]) < 0) { ok = false; break; }
-          var sep = tokens.slice(wordIdx[nwi - 1] + 1, wordIdx[nwi])
-            .map(function (t) { return t.text; }).join("");
-          if (sepBlocks(sep)) { ok = false; break; }
-        }
-        if (ok) {
-          var span = ex.lemmas.length;
-          if (!best || span > best.span) {
-            best = { ex: ex, span: span, endWi: wi + span - 1, separable: false };
-          }
-          continue;
-        }
-        /* separable phrasal verb: verb + pronoun + particle */
-        if (ex.lemmas.length === 2 && wi + 2 < wordIdx.length) {
-          var mid = tokens[wordIdx[wi + 1]];
-          var last = tokens[wordIdx[wi + 2]];
-          if (PRONOUNS[mid.lemma] && last.cands.indexOf(ex.lemmas[1]) >= 0) {
-            var sep1 = tokens.slice(ti + 1, wordIdx[wi + 1]).map(function (t) { return t.text; }).join("");
-            var sep2 = tokens.slice(wordIdx[wi + 1] + 1, wordIdx[wi + 2]).map(function (t) { return t.text; }).join("");
-            if (!sepBlocks(sep1) && !sepBlocks(sep2) && (!best || 3 > best.span)) {
-              best = { ex: ex, span: 3, endWi: wi + 2, separable: true };
-            }
-          }
-        }
-      }
+  var parts = [], units = [], i = 0, n = text.length;
+  while (i < n) {
+    var ch = text.charAt(i);
+    if (!isHanzi(ch)) {
+      var j = i;
+      while (j < n && !isHanzi(text.charAt(j))) j++;
+      parts.push({ text: text.slice(i, j), unit: null });
+      i = j;
+      continue;
     }
-    if (best) {
-      var endTok = wordIdx[best.endWi];
-      units.push({
-        text: tokens.slice(ti, endTok + 1).map(function (t) { return t.text; }).join(""),
-        key: best.ex.key, expr: true, gloss: best.ex.gloss,
-        startTok: ti, endTok: endTok
-      });
-      wi = best.endWi + 1;
-    } else {
-      units.push({ text: tok.text, key: tok.lemma, expr: false, gloss: null,
-                   startTok: ti, endTok: ti });
-      wi += 1;
+    var matched = null, matchedSimp = null;
+    var maxLen = Math.min(MAX_WORD_LEN, n - i);
+    for (var len = maxLen; len >= 2; len--) {
+      var cand = text.slice(i, i + len);
+      var simp = simpOf(cand);
+      if (simp) { matched = cand; matchedSimp = simp; break; }
     }
+    if (!matched) { matched = ch; matchedSimp = simpOf(ch) || ch; }
+    var unit = {
+      text: matched,
+      key: matchedSimp,
+      pinyin: WORDS[matchedSimp] || "",
+      expr: matched.length > 1
+    };
+    units.push(unit);
+    parts.push({ text: matched, unit: unit });
+    i += matched.length;
   }
-  return { tokens: tokens, units: units };
+  return { parts: parts, units: units };
 }
 function defaultStatus(unit) {
-  if (!unit.expr && FUNCTION_WORDS[unit.key]) return "known";
+  if (unit.key.length === 1 && FUNCTION_CHARS[unit.key]) return "known";
   return "unknown";
 }
-function unitStatus(unit, statusMap) {
-  return statusMap[unit.key] || defaultStatus(unit);
+function unitStatus(unit, map) {
+  return (map && map[unit.key]) || defaultStatus(unit);
 }
-function cueStats(units, statusMap) {
-  var total = 0, known = 0, unknown = 0, learning = 0, ignored = 0;
+function cueStats(units, map) {
+  var st = { total: 0, known: 0, unknown: 0, learning: 0, ignored: 0 };
   units.forEach(function (u) {
-    var st = unitStatus(u, statusMap);
-    if (st === "ignored") { ignored++; return; }
-    total++;
-    if (st === "known") known++;
-    else if (st === "learning") learning++;
-    else unknown++;
+    var s = unitStatus(u, map);
+    st.total++;
+    st[s] = (st[s] || 0) + 1;
   });
-  return { total: total, known: known, unknown: unknown, learning: learning, ignored: ignored,
-           pct: total ? Math.round(known / total * 100) : 100 };
+  st.pct = st.total ? Math.round(st.known / st.total * 100) : 100;
+  return st;
 }
 /*PARSER-END*/
-
 /* ---------- player ---------- */
 function cueAt(t) {
   var eff = t + offset, lo = 0, hi = cues.length - 1, ans = -1;
@@ -1016,32 +459,32 @@ function renderSubtitle(idx) {
   var pill = document.createElement("span");
   pill.className = "pill";
   if (idx < 0 || !cues[idx]) {
-    pill.innerHTML = '<span class="empty">' + (cues.length ? "…" : "A legenda aparece aqui — toque numa palavra ou expressão para ver o dicionário.") + "</span>";
+    pill.innerHTML = '<span class="empty">' + (cues.length ? "…" :
+      "A legenda em chinês aparece aqui — toque numa palavra para ver a tradução.") + "</span>";
     subtitleBar.appendChild(pill);
     return;
   }
   var cue = cues[idx];
   if (!cue.parsed) cue.parsed = parseCue(cue.text);
-  var tokens = cue.parsed.tokens, units = cue.parsed.units;
-  var unitByStart = {};
-  units.forEach(function (u) { unitByStart[u.startTok] = u; });
-  var i = 0;
-  while (i < tokens.length) {
-    var u = unitByStart[i];
-    if (u) {
-      var s = document.createElement("span");
-      s.className = "u" + (u.expr ? " expr" : "") + " st-" + unitStatus(u, statusMap);
-      s.textContent = u.text;
-      (function (unit, sentence) {
-        s.addEventListener("click", function () { openDictionary(unit, sentence); });
-      })(u, cue.text);
-      pill.appendChild(s);
-      i = u.endTok + 1;
-    } else {
-      pill.appendChild(document.createTextNode(tokens[i].text));
-      i += 1;
+  cue.parsed.parts.forEach(function (part) {
+    if (!part.unit) {
+      pill.appendChild(document.createTextNode(part.text));
+      return;
     }
-  }
+    var s = document.createElement("span");
+    s.className = "u" + (part.unit.expr ? " expr" : "") + " st-" + unitStatus(part.unit, statusMap);
+    var py = document.createElement("span");
+    py.className = "py";
+    py.innerHTML = pinyinHtml(part.unit.pinyin || WORDS[part.unit.key] || "");
+    var hz = document.createElement("span");
+    hz.textContent = part.text;
+    s.appendChild(py);
+    s.appendChild(hz);
+    (function (unit, sentence) {
+      s.addEventListener("click", function () { openDictionary(unit, sentence); });
+    })(part.unit, cue.text);
+    pill.appendChild(s);
+  });
   subtitleBar.appendChild(pill);
 }
 function overallStats() {
@@ -1107,12 +550,10 @@ function renderMyWords() {
     return;
   }
   keys.forEach(function (key) {
-    var isExpr = key.indexOf(" ") >= 0;
     var row = document.createElement("div");
     row.className = "mw";
     var w = document.createElement("span"); w.className = "word"; w.textContent = key;
-    var g = document.createElement("span"); g.className = "gloss";
-    g.textContent = isExpr && EXPRESSIONS[key] ? EXPRESSIONS[key] : "";
+    var py = document.createElement("span"); py.className = "pinyin"; py.textContent = WORDS[key] || "";
     var chip = document.createElement("span");
     chip.className = "chip " + statusMap[key];
     chip.textContent = statusMap[key] === "learning" ? "aprendendo" : "não sei";
@@ -1120,9 +561,9 @@ function renderMyWords() {
     cnt.textContent = counts[key] ? "×" + counts[key] + " na legenda" : "";
     var rm = document.createElement("button"); rm.className = "rm"; rm.textContent = "✕";
     rm.title = "Tirar da lista";
-    row.appendChild(w); row.appendChild(g); row.appendChild(cnt); row.appendChild(chip); row.appendChild(rm);
+    row.appendChild(w); row.appendChild(py); row.appendChild(cnt); row.appendChild(chip); row.appendChild(rm);
     row.addEventListener("click", function () {
-      openDictionary({ text: key, key: key, expr: isExpr, gloss: isExpr ? (EXPRESSIONS[key] || null) : null },
+      openDictionary({ text: key, key: key, pinyin: WORDS[key] || "", expr: key.length > 1 },
                      firstCue[key] || "");
     });
     rm.addEventListener("click", function (ev) {
@@ -1162,6 +603,7 @@ function updateSubtitle(force) {
 }
 function seekToCue(i, play) {
   if (i < 0 || i >= cues.length) return;
+  if (i !== lastAutoPausedCue) lastAutoPausedCue = -1;
   video.currentTime = Math.max(0, cues[i].start - offset + 0.01);
   if (play) video.play();
   updateSubtitle(true);
@@ -1176,17 +618,31 @@ function stepCue(dir) {
 }
 function togglePlay() { if (video.paused) video.play(); else video.pause(); }
 function syncPlayBtns() {
-  var label = video.paused ? "▶ Tocar" : "⏸ Pausar";
-  $("playBtn").textContent = label;
+  $("playBtn").textContent = video.paused ? "▶ Tocar" : "⏸ Pausar";
   $("fsPlay").textContent = video.paused ? "▶" : "⏸";
 }
-video.addEventListener("play", syncPlayBtns);
+video.addEventListener("play", function () {
+  syncPlayBtns();
+  $("autoContinue").classList.remove("show");
+});
 video.addEventListener("pause", syncPlayBtns);
 video.addEventListener("loadedmetadata", function () { $("tEnd").textContent = fmtTime(video.duration); });
 video.addEventListener("timeupdate", function () {
   $("tNow").textContent = fmtTime(video.currentTime);
   if (!seeking && video.duration) $("seek").value = Math.round(video.currentTime / video.duration * 1000);
   updateSubtitle(false);
+  var eff = (video.currentTime || 0) + offset;
+  if (restoreRateAtCueEnd && currentCue >= 0 && cues[currentCue] && eff >= cues[currentCue].end) {
+    restoreRateAtCueEnd = false;
+    video.playbackRate = parseFloat($("speedSel").value) || 1;
+  }
+  if (autoPauseOn && !video.paused && currentCue >= 0 && cues[currentCue] &&
+      eff >= cues[currentCue].end + 0.05 && lastAutoPausedCue !== currentCue &&
+      !$("sheet").classList.contains("open")) {
+    lastAutoPausedCue = currentCue;
+    video.pause();
+    $("autoContinue").classList.add("show");
+  }
 });
 video.addEventListener("error", function () {
   if (video.src) subtitleBar.innerHTML = '<span class="pill"><span class="empty">Não consegui tocar este vídeo. Tente um MP4, MOV ou M4V.</span></span>';
@@ -1197,9 +653,18 @@ $("prevBtn").addEventListener("click", function () { stepCue(-1); });
 $("nextBtn").addEventListener("click", function () { stepCue(1); });
 $("fsPrev").addEventListener("click", function () { stepCue(-1); });
 $("fsNext").addEventListener("click", function () { stepCue(1); });
-$("repeatBtn").addEventListener("click", function () {
+function repeatCue(rate) {
   var idx = currentCue >= 0 ? currentCue : cueAt(video.currentTime || 0);
-  if (idx >= 0) seekToCue(idx, true);
+  if (idx < 0) return;
+  lastAutoPausedCue = -1;
+  if (rate) { video.playbackRate = rate; restoreRateAtCueEnd = true; }
+  seekToCue(idx, true);
+}
+$("repeatBtn").addEventListener("click", function () { repeatCue(null); });
+$("repeatSlowBtn").addEventListener("click", function () { repeatCue(0.7); });
+$("autoContinue").addEventListener("click", function () {
+  $("autoContinue").classList.remove("show");
+  video.play();
 });
 $("seek").addEventListener("input", function () {
   seeking = true;
@@ -1224,9 +689,8 @@ $("offPlus").addEventListener("click", function () { setOffset(offset + 0.5); })
 /* ---------- tela cheia personalizada ---------- */
 function enterFs() {
   document.body.classList.add("fs");
-  var wrap = $("playerWrap");
   try {
-    var p = wrap.requestFullscreen ? wrap.requestFullscreen() : null;
+    var p = $("playerWrap").requestFullscreen ? $("playerWrap").requestFullscreen() : null;
     if (p && p.catch) p.catch(function () {});
   } catch (e) {}
   updateSubtitle(true);
@@ -1239,13 +703,6 @@ function exitFs() {
   updateSubtitle(true);
 }
 $("fsBtn").addEventListener("click", enterFs);
-function setColors(on) {
-  colorsOn = on;
-  document.body.classList.toggle("nocolors", !on);
-  $("colorsBtn").textContent = on ? "🎨 Cores: ligado" : "🎨 Cores: desligado";
-  try { localStorage.setItem("vl-colors", on ? "1" : "0"); } catch (e) {}
-}
-$("colorsBtn").addEventListener("click", function () { setColors(!colorsOn); });
 $("fsExit").addEventListener("click", exitFs);
 document.addEventListener("fullscreenchange", function () {
   if (!document.fullscreenElement && document.body.classList.contains("fs")) {
@@ -1253,6 +710,27 @@ document.addEventListener("fullscreenchange", function () {
     updateSubtitle(true);
   }
 });
+function setColors(on) {
+  colorsOn = on;
+  document.body.classList.toggle("nocolors", !on);
+  $("colorsBtn").textContent = on ? "🎨 Cores: ligado" : "🎨 Cores: desligado";
+  try { localStorage.setItem("vl-colors", on ? "1" : "0"); } catch (e) {}
+}
+$("colorsBtn").addEventListener("click", function () { setColors(!colorsOn); });
+function setPinyin(on) {
+  pinyinOn = on;
+  document.body.classList.toggle("nopy", !on);
+  $("pinyinBtn").textContent = on ? "拼音 Pinyin: ligado" : "拼音 Pinyin: desligado";
+  try { localStorage.setItem("vl-pinyin", on ? "1" : "0"); } catch (e) {}
+}
+$("pinyinBtn").addEventListener("click", function () { setPinyin(!pinyinOn); });
+function setAutoPause(on) {
+  autoPauseOn = on;
+  lastAutoPausedCue = -1;
+  $("autoPauseBtn").textContent = on ? "⏸ Pausa automática: ligada" : "⏸ Pausa automática: desligada";
+  try { localStorage.setItem("vl-autopause", on ? "1" : "0"); } catch (e) {}
+}
+$("autoPauseBtn").addEventListener("click", function () { setAutoPause(!autoPauseOn); });
 /* ---------- arquivos ---------- */
 $("videoFile").addEventListener("change", function () {
   var f = $("videoFile").files[0];
@@ -1283,6 +761,8 @@ $("subFile").addEventListener("change", function () {
 function restore() {
   try {
     setColors(localStorage.getItem("vl-colors") !== "0");
+    setPinyin(localStorage.getItem("vl-pinyin") !== "0");
+    setAutoPause(localStorage.getItem("vl-autopause") === "1");
     var sp = localStorage.getItem("vl-speed");
     if (sp) { $("speedSel").value = sp; video.playbackRate = parseFloat(sp); }
     var off = parseFloat(localStorage.getItem("vl-offset") || "0");
@@ -1297,14 +777,14 @@ function restore() {
     }
   } catch (e) {}
   syncPlayBtns();
+  renderSaved();
 }
-
-/* ---------- dicionário ---------- */
-function speak(text, lang) {
+/* ---------- tradução chinês → português BR ---------- */
+function speak(text, rate) {
   try {
     speechSynthesis.cancel();
     var u = new SpeechSynthesisUtterance(text);
-    u.lang = lang || "en-US"; u.rate = 0.9;
+    u.lang = "zh-CN"; u.rate = rate || 0.9;
     speechSynthesis.speak(u);
   } catch (e) {}
 }
@@ -1317,21 +797,20 @@ function fetchJson(url) {
     return r.json();
   }, function (e) { if (timer) clearTimeout(timer); throw e; });
 }
-function cacheGet(key) { try { return localStorage.getItem("vl-dict:" + key); } catch (e) { return null; } }
-function cacheSet(key, html) { try { localStorage.setItem("vl-dict:" + key, html); } catch (e) {} }
-function myMemory(word, pair) {
-  var url = "https://api.mymemory.translated.net/get?q=" + encodeURIComponent(word) +
-            "&langpair=" + encodeURIComponent(pair);
+function cacheGet(key) { try { return localStorage.getItem("vl-zh-dict:" + key); } catch (e) { return null; } }
+function cacheSet(key, val) { try { localStorage.setItem("vl-zh-dict:" + key, val); } catch (e) {} }
+function translateZhPt(text) {
+  var url = "https://api.mymemory.translated.net/get?q=" + encodeURIComponent(text) +
+            "&langpair=" + encodeURIComponent("zh-CN|pt-BR");
   return fetchJson(url).then(function (data) {
     var main0 = data && data.responseData && data.responseData.translatedText;
     if (!main0) throw new Error("sem tradução");
-    var single = word.indexOf(" ") < 0;
+    var isWord = text.length <= 6;
     function score(tr, match, quality) {
       var s = (parseFloat(match) || 0) * 100 + (parseFloat(quality) || 0) * 0.1;
       if (/\d/.test(tr)) s -= 30;
-      if (single && /\s/.test(tr.trim())) s -= 12;
-      if (tr.length > Math.max(12, word.length * 3)) s -= 15;
-      if (tr.toLowerCase() === word.toLowerCase()) s -= 50;
+      if (isWord && tr.length > 40) s -= 20;
+      if (tr === text) s -= 50;
       return s;
     }
     var cands = [{ tr: main0, s: score(main0, 1, 74) }];
@@ -1343,151 +822,49 @@ function myMemory(word, pair) {
     seen[main.toLowerCase()] = 1;
     cands.forEach(function (c) {
       var k = c.tr.toLowerCase();
-      if (seen[k] || k === word.toLowerCase()) return;
+      if (seen[k] || c.tr === text) return;
       seen[k] = 1; alts.push(c.tr);
     });
-    return { main: main, alts: alts.slice(0, 6) };
+    return { main: main, alts: alts.slice(0, 5) };
   });
 }
-function renderTranslation(res, ttsLang, srcLabel) {
-  var html = '<div class="main">' + esc(res.main) + "</div>";
-  html += '<button class="iconBtn" data-speak="' + esc(res.main) + '" data-lang="' + ttsLang + '">🔊 Ouvir</button>';
-  if (res.alts.length) {
-    html += '<div class="alt"><b>Outras traduções:</b> ' + res.alts.map(esc).join(" · ") + "</div>";
-  }
-  html += '<div class="src">' + esc(srcLabel) + "</div>";
-  return html;
-}
-function dictEn(word) {
-  var forms = wordForms(word);
-  function attempt(i) {
-    if (i >= forms.length) throw new Error("não encontrada");
-    return fetchJson("https://api.dictionaryapi.dev/api/v2/entries/en/" + encodeURIComponent(forms[i]))
-      .catch(function () { return attempt(i + 1); });
-  }
-  return attempt(0).then(function (data) {
-    var entry = data && data[0];
-    if (!entry) throw new Error("não encontrada");
-    var html = "";
-    var phon = entry.phonetic || "";
-    var audio = "";
-    (entry.phonetics || []).forEach(function (p) {
-      if (!phon && p.text) phon = p.text;
-      if (!audio && p.audio) audio = p.audio;
-    });
-    if (phon) html += '<div class="phon">' + esc(phon) + "</div>";
-    if (audio) html += '<button class="iconBtn" data-audio="' + esc(audio) + '">🔊 Pronúncia</button>';
-    var shown = 0;
-    (entry.meanings || []).forEach(function (mean) {
-      if (shown >= 4) return;
-      html += '<div class="pos">' + esc(mean.partOfSpeech || "") + "</div><ol>";
-      (mean.definitions || []).slice(0, 3).forEach(function (d) {
-        if (shown >= 4) return;
-        shown++;
-        html += "<li>" + esc(d.definition);
-        if (d.example) html += '<div class="ex">“' + esc(d.example) + '”</div>';
-        html += "</li>";
-      });
-      html += "</ol>";
-    });
-    html += '<div class="src">Fonte: Free Dictionary API / Wiktionary (CC BY-SA)</div>';
-    return html;
-  });
-}
-var PT_POS = ["Substantivo", "Verbo", "Adjetivo", "Advérbio", "Pronome", "Preposição",
-  "Conjunção", "Interjeição", "Numeral", "Artigo", "Forma verbal", "Locução"];
-function parseWiktionaryPt(extract) {
-  if (!extract) return [];
-  var start = extract.indexOf("= Português =");
-  var text = start >= 0 ? extract.slice(start) : extract;
-  var nextLang = text.slice(20).search(/\n= [^=]+ =\n/);
-  if (nextLang >= 0) text = text.slice(0, nextLang + 20);
-  var sections = text.split(/\n== ([^=]+) ==\n/);
-  var out = [];
-  for (var i = 1; i < sections.length && out.length < 3; i += 2) {
-    var title = sections[i].trim();
-    if (PT_POS.indexOf(title) < 0) continue;
-    var body = (sections[i + 1] || "").split(/\n===/)[0];
-    var lines = body.split("\n").map(function (l) { return l.trim(); })
-      .filter(function (l) { return l.length > 0; });
-    if (lines.length && /,/.test(lines[0]) &&
-        /(feminino|masculino|intransitivo|transitivo|Datação|plural|singular)/i.test(lines[0])) {
-      lines.shift();
-    }
-    if (lines.length) out.push({ pos: title, def: lines[0] });
-  }
-  return out;
-}
-function ptDefinition(word) {
-  var url = "https://pt.wiktionary.org/w/api.php?action=query&prop=extracts&explaintext=1" +
-            "&format=json&formatversion=2&origin=*&titles=" + encodeURIComponent(word);
-  return fetchJson(url).then(function (data) {
-    var page = data && data.query && data.query.pages && data.query.pages[0];
-    if (!page || page.missing !== undefined || !page.extract) return [];
-    return parseWiktionaryPt(page.extract);
-  }).catch(function () { return []; });
-}
-function dictPt(word) {
-  return myMemory(word, "en|pt-BR").then(function (res) {
-    var first = String(res.main).trim().split(/\s+/)[0].toLowerCase()
-      .replace(/[^a-zà-öø-ÿ-]/g, "");
-    var candidates = [];
-    if (first) candidates.push(first);
-    if (candidates.indexOf(word) < 0) candidates.push(word);
-    function tryCand(i) {
-      if (i >= candidates.length) return Promise.resolve({ res: res, defs: [], defWord: "" });
-      return ptDefinition(candidates[i]).then(function (defs) {
-        if (defs.length) return { res: res, defs: defs, defWord: candidates[i] };
-        return tryCand(i + 1);
-      });
-    }
-    return tryCand(0);
-  }).then(function (r) {
-    var html = renderTranslation(r.res, "pt-BR", "Tradução: MyMemory");
-    if (r.defs.length) {
-      html += '<div class="pos">Definição de “' + esc(r.defWord) + '”</div>';
-      r.defs.forEach(function (d) {
-        html += "<p><b>" + esc(d.pos) + ":</b> " + esc(d.def) + "</p>";
-      });
-      html += '<div class="src">Definição: Wikcionário (CC BY-SA)</div>';
-    } else {
-      html += '<p class="alt">Sem definição encontrada no Wikcionário para esta palavra.</p>';
-    }
-    return html;
-  });
-}
-function loadTab(tab) {
-  currentTab = tab;
-  var tabs = document.querySelectorAll(".tab");
-  for (var i = 0; i < tabs.length; i++) {
-    tabs[i].classList.toggle("sel", tabs[i].getAttribute("data-tab") === tab);
-  }
+function loadWordMeaning(unit) {
   var body = $("sheetBody");
-  var key = tab + ":" + currentWord;
+  var key = "w:" + unit.key;
   var cached = cacheGet(key);
+  currentMeaning = cacheGet("wp:" + unit.key) || "";
   if (cached) { body.innerHTML = cached; return; }
-  body.innerHTML = "<p>Procurando…</p>";
-  var word = currentWord, promise;
-  if (tab === "en") promise = dictEn(word);
-  else if (tab === "zh") promise = myMemory(word, "en|zh-CN").then(function (r) {
-    return renderTranslation(r, "zh-CN", "Tradução: MyMemory");
-  });
-  else if (tab === "ja") promise = myMemory(word, "en|ja").then(function (r) {
-    return renderTranslation(r, "ja-JP", "Tradução: MyMemory");
-  });
-  else promise = dictPt(word);
-  promise.then(function (html) {
+  body.innerHTML = "<p>Traduzindo…</p>";
+  translateZhPt(unit.key).then(function (res) {
+    currentMeaning = res.main;
+    cacheSet("wp:" + unit.key, res.main);
+    var html = '<div class="main">' + esc(res.main) + "</div>";
+    if (res.alts.length) {
+      html += '<div class="alt"><b>Também pode ser:</b> ' + res.alts.map(esc).join(" · ") + "</div>";
+    }
+    html += '<div class="src">Tradução: MyMemory (guardada no aparelho)</div>';
     cacheSet(key, html);
-    if (currentWord === word && currentTab === tab) body.innerHTML = html;
+    if (currentUnit && currentUnit.key === unit.key) body.innerHTML = html;
   }).catch(function () {
-    if (currentWord === word && currentTab === tab) {
-      if (currentUnit && currentUnit.expr && currentUnit.gloss) {
-        body.innerHTML = '<div class="main">' + esc(currentUnit.key) + "</div>" +
-          '<p>💡 <b>' + esc(currentUnit.gloss) + "</b> (português BR)</p>" +
-          '<p class="alt">Esta é uma expressão — veja as traduções nas abas English–中文, Português BR e English–日本語.</p>';
-      } else {
-        body.innerHTML = '<p class="err">Não consegui buscar agora. O dicionário precisa de internet na primeira vez que você toca numa palavra (depois fica guardado no aparelho). Confira a conexão e toque na palavra de novo.</p>';
-      }
+    if (currentUnit && currentUnit.key === unit.key) {
+      body.innerHTML = '<p class="err">Não consegui traduzir agora. A tradução precisa de internet na primeira vez que você toca numa palavra (depois fica guardada no aparelho). Confira a conexão e toque na palavra de novo.</p>';
+    }
+  });
+}
+function loadSentenceTranslation(sentence) {
+  var box = $("sentenceTrans");
+  var key = "s:" + sentence;
+  var cached = cacheGet(key);
+  currentSentenceTrans = cached || "";
+  if (cached) { box.textContent = cached; return; }
+  box.textContent = "Traduzindo a frase…";
+  translateZhPt(sentence).then(function (res) {
+    currentSentenceTrans = res.main;
+    cacheSet(key, res.main);
+    if (currentSentence === sentence) box.textContent = res.main;
+  }).catch(function () {
+    if (currentSentence === sentence) {
+      box.textContent = "Não consegui traduzir a frase agora (precisa de internet na primeira vez).";
     }
   });
 }
@@ -1499,32 +876,31 @@ function updateStatusButtons() {
   });
 }
 function openDictionary(unit, sentence) {
-  if (typeof unit === "string") {
-    var w = normalizeWord(unit) || unit.toLowerCase();
-    unit = { text: unit, key: lemmaOf(w), expr: false, gloss: null };
-  }
   if (!unit || !unit.key) return;
   video.pause();
   currentUnit = unit;
-  currentWord = unit.key;
   currentSentence = sentence || "";
   $("sheetWord").textContent = unit.text;
-  var rawLower = String(unit.text || "").toLowerCase();
-  $("sheetLemma").textContent = (rawLower !== unit.key) ? "→ " + unit.key : "";
-  var glossBox = $("sheetGloss");
-  if (unit.expr && unit.gloss) {
-    glossBox.style.display = "block";
-    glossBox.innerHTML = "💡 <b>Expressão:</b> " + esc(unit.gloss) + " <span style='color:#aeb9c2'>(português BR)</span>";
-  } else {
-    glossBox.style.display = "none";
-    glossBox.innerHTML = "";
-  }
+  $("sheetPinyin").innerHTML = pinyinHtml(unit.pinyin || WORDS[unit.key] || "");
+  currentMeaning = ""; currentSentenceTrans = "";
+  renderCharRows(unit.key);
   $("sheetSentence").textContent = currentSentence ? "“" + currentSentence + "”" : "";
+  /* frase inteira: sempre começa escondida, só aparece no Revelar */
+  var trans = $("sentenceTrans");
+  trans.classList.add("blurred");
+  trans.textContent = "…";
+  $("revealBtn").style.display = currentSentence ? "inline-block" : "none";
+  $("sentenceBox").style.display = currentSentence ? "block" : "none";
   updateStatusButtons();
   $("backdrop").classList.add("open");
   $("sheet").classList.add("open");
-  loadTab(currentTab);
+  loadWordMeaning(unit);
+  if (currentSentence) loadSentenceTranslation(currentSentence);
 }
+$("revealBtn").addEventListener("click", function () {
+  $("sentenceTrans").classList.remove("blurred");
+  $("revealBtn").style.display = "none";
+});
 document.querySelectorAll(".stBtn").forEach(function (b) {
   b.addEventListener("click", function () {
     if (!currentUnit) return;
@@ -1542,23 +918,191 @@ function closeDictionary(resume) {
 $("closeBtn").addEventListener("click", function () { closeDictionary(false); });
 $("backdrop").addEventListener("click", function () { closeDictionary(false); });
 $("resumeBtn").addEventListener("click", function () { closeDictionary(true); });
-$("speakBtn").addEventListener("click", function () { speak(currentWord, "en-US"); });
-document.querySelectorAll(".tab").forEach(function (t) {
-  t.addEventListener("click", function () { loadTab(t.getAttribute("data-tab")); });
+$("speakBtn").addEventListener("click", function () {
+  if (currentUnit) speak(currentUnit.key, 0.9);
 });
-$("sheetBody").addEventListener("click", function (ev) {
-  var el = ev.target;
-  while (el && el !== $("sheetBody") && !el.getAttribute("data-speak") && !el.getAttribute("data-audio")) {
-    el = el.parentNode;
+$("speakSlowBtn").addEventListener("click", function () {
+  if (currentUnit) speak(currentUnit.key, 0.55);
+});
+
+/* ---------- caracteres: radical e componentes ---------- */
+function renderCharRows(word) {
+  var box = $("charRows");
+  box.innerHTML = "";
+  var info = (typeof CHAR_INFO !== "undefined") ? CHAR_INFO : {};
+  var any = false;
+  String(word).split("").forEach(function (ch) {
+    if (!isHanzi(ch)) return;
+    var row = document.createElement("div");
+    row.className = "charRow";
+    var c = document.createElement("span"); c.className = "ch"; c.textContent = ch;
+    row.appendChild(c);
+    var d = info[ch];
+    if (d && (d.r || d.c)) {
+      any = true;
+      if (d.r) {
+        var r = document.createElement("span"); r.className = "rad";
+        r.textContent = "radical: " + d.r;
+        row.appendChild(r);
+      }
+      if (d.c) {
+        var cp = document.createElement("span"); cp.className = "comp";
+        cp.textContent = "partes: " + d.c;
+        row.appendChild(cp);
+      }
+    } else {
+      var nd = document.createElement("span"); nd.className = "comp";
+      nd.textContent = "sem dados de decomposição para este caractere";
+      row.appendChild(nd);
+    }
+    box.appendChild(row);
+  });
+  $("charBox").style.display = box.children.length ? "block" : "none";
+  return any;
+}
+/* ---------- frases salvas / revisão / exportação ---------- */
+/*SAVED-START*/
+function addSavedSentence(entry, list) {
+  var exists = list.some(function (e) { return e.word === entry.word && e.sentence === entry.sentence; });
+  if (!exists) list.unshift(entry);
+  return !exists;
+}
+function exportCsv(rows) {
+  function cell(v) { return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; }
+  var lines = ["hanzi,pinyin,significado,frase,traducao_da_frase"];
+  rows.forEach(function (r) {
+    lines.push([r.word, r.pinyin, r.meaning, r.sentence, r.sentenceTrans].map(cell).join(","));
+  });
+  return lines.join("\n");
+}
+/*SAVED-END*/
+function renderSaved() {
+  var box = $("savedList");
+  box.innerHTML = "";
+  $("savedTitle").textContent = "Frases salvas (" + savedSentences.length + ")";
+  if (!savedSentences.length) {
+    box.innerHTML = '<p style="color:#8fa0ad">No pop-up de uma palavra, toque em “💾 Salvar frase” para guardar a palavra com a frase inteira e revisar depois.</p>';
+    return;
   }
-  if (!el || el === $("sheetBody")) return;
-  if (el.getAttribute("data-audio")) {
-    try { new Audio(el.getAttribute("data-audio")).play(); } catch (e) {}
-  } else if (el.getAttribute("data-speak")) {
-    speak(el.getAttribute("data-speak"), el.getAttribute("data-lang") || "en-US");
+  savedSentences.forEach(function (entry, idx) {
+    var d = document.createElement("div");
+    d.className = "saved";
+    var head = document.createElement("div");
+    head.innerHTML = '<span class="sw">' + esc(entry.word) + '</span><span class="spy">' +
+      pinyinHtml(entry.pinyin || "") + "</span>";
+    var sent = document.createElement("div"); sent.className = "ssent"; sent.textContent = entry.sentence || "";
+    var mean = document.createElement("div"); mean.className = "smean blurred";
+    mean.textContent = (entry.meaning || "") +
+      (entry.sentenceTrans ? " — " + entry.sentenceTrans : "");
+    var btns = document.createElement("div"); btns.className = "sbtns";
+    var reveal = document.createElement("button"); reveal.textContent = "👁 Revelar";
+    reveal.addEventListener("click", function () {
+      mean.classList.remove("blurred"); reveal.style.display = "none";
+    });
+    var speakB = document.createElement("button"); speakB.textContent = "🔊 Ouvir";
+    speakB.addEventListener("click", function () { speak(entry.sentence || entry.word, 0.85); });
+    var known = document.createElement("button"); known.textContent = "🟢 Já sei";
+    known.addEventListener("click", function () {
+      statusMap[entry.word] = "known"; saveStatusMap();
+      savedSentences.splice(idx, 1); saveSavedSentences();
+      renderSaved(); refreshParsingUI();
+      toast("Marcada como conhecida ✔");
+    });
+    var rm = document.createElement("button"); rm.textContent = "✕ Remover";
+    rm.addEventListener("click", function () {
+      savedSentences.splice(idx, 1); saveSavedSentences(); renderSaved();
+    });
+    btns.appendChild(reveal); btns.appendChild(speakB); btns.appendChild(known); btns.appendChild(rm);
+    d.appendChild(head); d.appendChild(sent); d.appendChild(mean); d.appendChild(btns);
+    box.appendChild(d);
+  });
+}
+var reviewIdx = 0;
+function showReviewCard() {
+  var box = $("reviewBox");
+  if (!savedSentences.length) {
+    box.innerHTML = "<p>Você ainda não salvou nenhuma frase.</p>";
+    box.classList.add("open");
+    return;
+  }
+  if (reviewIdx >= savedSentences.length) reviewIdx = 0;
+  var entry = savedSentences[reviewIdx];
+  box.innerHTML =
+    '<div style="font-size:15px;color:#aeb9c2">Revisão ' + (reviewIdx + 1) + " de " + savedSentences.length + "</div>" +
+    '<div style="font-size:40px;font-weight:800;margin:8px 0 2px">' + esc(entry.word) + "</div>" +
+    '<div style="font-size:20px">' + pinyinHtml(entry.pinyin || "") + "</div>" +
+    '<div style="font-size:21px;margin-top:8px">' + esc(entry.sentence || "") + "</div>" +
+    '<div id="reviewMean" class="smean blurred" style="font-size:20px;margin-top:8px">' +
+      esc(entry.meaning || "") + (entry.sentenceTrans ? " — " + esc(entry.sentenceTrans) : "") + "</div>" +
+    '<div class="sbtns" style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">' +
+    '<button class="bigBtn" id="reviewReveal">👁 Revelar</button>' +
+    '<button class="bigBtn" id="reviewSpeak">🔊 Ouvir</button>' +
+    '<button class="bigBtn" id="reviewNext">Próxima ➡</button>' +
+    '<button class="bigBtn" id="reviewClose">Fechar</button></div>';
+  box.classList.add("open");
+  $("reviewReveal").addEventListener("click", function () {
+    $("reviewMean").classList.remove("blurred");
+    $("reviewReveal").style.display = "none";
+  });
+  $("reviewSpeak").addEventListener("click", function () { speak(entry.sentence || entry.word, 0.85); });
+  $("reviewNext").addEventListener("click", function () { reviewIdx++; showReviewCard(); });
+  $("reviewClose").addEventListener("click", function () { box.classList.remove("open"); });
+}
+$("reviewBtn").addEventListener("click", function () { reviewIdx = 0; showReviewCard(); });
+$("saveSentenceBtn").addEventListener("click", function () {
+  if (!currentUnit) return;
+  var entry = {
+    word: currentUnit.key,
+    pinyin: currentUnit.pinyin || WORDS[currentUnit.key] || "",
+    meaning: currentMeaning || cacheGet("wp:" + currentUnit.key) || "",
+    sentence: currentSentence || "",
+    sentenceTrans: currentSentenceTrans || cacheGet("s:" + currentSentence) || "",
+    ts: Date.now()
+  };
+  var added = addSavedSentence(entry, savedSentences);
+  saveSavedSentences();
+  renderSaved();
+  toast(added ? "Frase salva 💾" : "Essa frase já estava salva");
+});
+$("repeatSentenceBtn").addEventListener("click", function () {
+  closeDictionary(false); repeatCue(null);
+});
+$("repeatSentenceSlowBtn").addEventListener("click", function () {
+  closeDictionary(false); repeatCue(0.7);
+});
+$("exportBtn").addEventListener("click", function () {
+  var rows = savedSentences.slice();
+  var seen = {};
+  rows.forEach(function (r) { seen[r.word] = 1; });
+  Object.keys(statusMap).forEach(function (key) {
+    if ((statusMap[key] === "unknown" || statusMap[key] === "learning") && !seen[key]) {
+      rows.push({ word: key, pinyin: WORDS[key] || "",
+        meaning: cacheGet("wp:" + key) || "", sentence: "", sentenceTrans: "" });
+    }
+  });
+  if (!rows.length) { toast("Nada para exportar ainda"); return; }
+  var csv = exportCsv(rows);
+  function download() {
+    try {
+      var blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" });
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "minhas-palavras-chines.csv";
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 800);
+      toast("Arquivo CSV gerado 📋");
+    } catch (e) { toast("Não consegui exportar agora"); }
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(csv).then(function () {
+      toast("Palavras copiadas 📋 (" + rows.length + ")");
+    }, download);
+  } else {
+    download();
   }
 });
 restore();
 </script>
+<div id="toast"></div>
 </body>
 </html>
