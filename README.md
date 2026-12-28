@@ -16,7 +16,7 @@ Player de vídeo local para estudar **chinês** no **iPad Air 2 (iOS/iPadOS 15)*
 
 ## Como gerar o IPA
 
-Build note 2026-12-28: LingQ-style parsing + Chinese-English dictionary version (runs 12-19 cancelled in the macOS queue; retrying once more at Michel's request).
+Build note 2026-12-28: LingQ-style parsing + Chinese-English dictionary version (runs 12-20 cancelled in the macOS queue; retrying once more at Michel's request).
 
 Este projeto já vem com o workflow `.github/workflows/build-ipa.yml` (runner `macos-15-intel`).
 
