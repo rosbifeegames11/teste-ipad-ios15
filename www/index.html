@@ -124,6 +124,8 @@
   }
   #sheetBody { padding: 14px 18px 6px; overflow-y: auto; font-size: 20px; line-height: 1.45; }
   #sheetBody .main { font-size: 32px; font-weight: 800; margin: 2px 0 6px; }
+  #sheetBody .senses { font-size: 26px; font-weight: 700; margin: 2px 0 6px; padding-left: 30px; }
+  #sheetBody .senses li { margin: 4px 0; }
   #sheetBody .alt { margin-top: 8px; color: #c7d2db; font-size: 18px; }
   #sheetBody .alt b { color: #8fa0ad; font-weight: 600; }
   #sheetBody .err { color: #ffb454; }
@@ -201,7 +203,7 @@
 <body>
 <header>
   <h1>🎬 Vídeo Legenda — Chinês</h1>
-  <p>Assista a um vídeo em chinês com legenda: toque numa palavra ou expressão e abre o pop-up com pinyin e tradução em português BR.</p>
+  <p>Assista a um vídeo em chinês com legenda: toque numa palavra ou expressão e abre o pop-up com pinyin e definição em inglês (dicionário chinês–inglês offline).</p>
 </header>
 <div id="pickers">
   <label class="pick" id="videoPick"><b>📹 Escolher vídeo</b><span id="videoName">nenhum vídeo ainda</span>
@@ -221,7 +223,7 @@
     <button id="fsExit" title="Sair da tela cheia">✕</button>
   </div>
   <button id="autoContinue">▶ Continuar</button>
-  <div id="subtitleBar"><span class="empty">A legenda em chinês aparece aqui — toque numa palavra para ver a tradução.</span></div>
+  <div id="subtitleBar"><span class="empty">A legenda em chinês aparece aqui — toque numa palavra para ver a definição em inglês.</span></div>
 </div>
 <div id="controls">
   <div id="seekRow"><span id="tNow">0:00</span><input type="range" id="seek" min="0" max="1000" value="0"><span id="tEnd">0:00</span></div>
@@ -256,9 +258,9 @@
   <div id="reviewBox"></div>
   <button class="bigBtn" id="reviewBtn" style="margin-bottom:12px">🃏 Revisar frases salvas</button>
   <div id="savedList"></div></div>
-<div id="credits">Separação em palavras/expressões (estilo LingQ): dicionário offline com ~108 mil palavras do CC-CEDICT (publicado pela MDBG, licença CC BY-SA 4.0; lista derivada sob a mesma licença, sem definições) com frequências do jieba (licença MIT, © Sun Junyi); palavras HSK de complete-hsk-vocabulary (MIT). Traduções: MyMemory, guardadas no aparelho depois da primeira consulta. Radicais e componentes dos caracteres: dados abertos creditados no código (char-data.js).</div>
+<div id="credits">Separação em palavras/expressões (estilo LingQ): dicionário offline com ~108 mil palavras do CC-CEDICT (publicado pela MDBG, licença CC BY-SA 4.0; lista derivada sob a mesma licença, sem definições) com frequências do jieba (licença MIT, © Sun Junyi); palavras HSK de complete-hsk-vocabulary (MIT). Definições em inglês: dicionário CC-CEDICT embutido (offline); tradução da frase e de expressões fora do dicionário: MyMemory chinês→inglês, guardada no aparelho depois da primeira consulta. Radicais e componentes dos caracteres: dados abertos creditados no código (char-data.js).</div>
 <div id="backdrop"></div>
-<div id="sheet" role="dialog" aria-label="Tradução da palavra">
+<div id="sheet" role="dialog" aria-label="Definição da palavra em inglês">
   <div id="sheetHead">
     <div id="sheetWord"></div>
     <button class="iconBtn" id="speakBtn" title="Ouvir a palavra">🔊</button>
@@ -269,7 +271,7 @@
   <div id="sheetSentence"></div>
   <div id="sheetBody"></div>
   <div id="sentenceBox">
-    <h3>🈶 Tradução da frase inteira</h3>
+    <h3>🈶 Tradução da frase inteira (inglês)</h3>
     <div id="sentenceTrans" class="blurred">…</div>
     <button id="revealBtn">👁 Revelar</button>
   </div>
@@ -294,6 +296,12 @@
 <script src="zh-dict-2.js"></script>
 <script src="zh-dict-3.js"></script>
 <script src="zh-dict-4.js"></script>
+<script src="zh-gloss-1.js"></script>
+<script src="zh-gloss-2.js"></script>
+<script src="zh-gloss-3.js"></script>
+<script src="zh-gloss-4.js"></script>
+<script src="zh-gloss-5.js"></script>
+<script src="zh-gloss-6.js"></script>
 <script src="hsk-data.js"></script>
 <script src="char-data.js"></script>
 <script>
@@ -586,7 +594,7 @@ function renderSubtitle(idx) {
   pill.className = "pill";
   if (idx < 0 || !cues[idx]) {
     pill.innerHTML = '<span class="empty">' + (cues.length ? "…" :
-      "A legenda em chinês aparece aqui — toque numa palavra para ver a tradução.") + "</span>";
+      "A legenda em chinês aparece aqui — toque numa palavra para ver a definição em inglês.") + "</span>";
     subtitleBar.appendChild(pill);
     return;
   }
@@ -907,7 +915,7 @@ function restore() {
   syncPlayBtns();
   renderSaved();
 }
-/* ---------- tradução chinês → português BR ---------- */
+/* ---------- dicionário chinês → inglês + tradução da frase ---------- */
 function speak(text, rate) {
   try {
     speechSynthesis.cancel();
@@ -927,9 +935,9 @@ function fetchJson(url) {
 }
 function cacheGet(key) { try { return localStorage.getItem("vl-zh-dict:" + key); } catch (e) { return null; } }
 function cacheSet(key, val) { try { localStorage.setItem("vl-zh-dict:" + key, val); } catch (e) {} }
-function translateZhPt(text) {
+function translateZhEn(text) {
   var url = "https://api.mymemory.translated.net/get?q=" + encodeURIComponent(text) +
-            "&langpair=" + encodeURIComponent("zh-CN|pt-BR");
+            "&langpair=" + encodeURIComponent("zh-CN|en");
   return fetchJson(url).then(function (data) {
     var main0 = data && data.responseData && data.responseData.translatedText;
     if (!main0) throw new Error("sem tradução");
@@ -956,43 +964,87 @@ function translateZhPt(text) {
     return { main: main, alts: alts.slice(0, 5) };
   });
 }
+
+var HAND_GLOSS = {
+  "谢谢你": "thank you", "好的": "okay; all right", "你好吗": "how are you?",
+  "我爱你": "I love you", "很有意思": "very interesting; a lot of fun",
+  "真的吗": "really?", "可以吗": "is it okay?; may I?", "看电影": "to watch a movie",
+  "学中文": "to learn Chinese", "说中文": "to speak Chinese",
+  "朋友们": "friends", "城里": "in the city", "这时候": "at this time",
+  "这部": "this (movie/book)", "知道吗": "do you know?", "能不能": "can or cannot; could you...?",
+  "很难说": "hard to say", "不一会儿": "in a little while", "打篮球": "to play basketball"
+};
+var ZH_GLOSS = null;
+function glossOf(key) {
+  if (ZH_GLOSS === null) {
+    ZH_GLOSS = {};
+    var parts = (typeof ZH_GLOSS_PARTS !== "undefined") ? ZH_GLOSS_PARTS : [];
+    for (var p = 0; p < parts.length; p++) {
+      var lines = parts[p].split("\n");
+      for (var i = 0; i < lines.length; i++) {
+        var f = lines[i].split("\t");
+        if (f.length === 3) ZH_GLOSS[f[0]] = [f[1], f[2]];
+      }
+    }
+  }
+  if (ZH_GLOSS[key]) return ZH_GLOSS[key];
+  if (HAND_GLOSS[key]) return ["", HAND_GLOSS[key]];
+  return null;
+}
 function loadWordMeaning(unit) {
   var body = $("sheetBody");
-  var key = "w:" + unit.key;
+  var entry = glossOf(unit.key);
+  if (entry) {
+    var senses = entry[1].split("; ").filter(Boolean);
+    currentMeaning = senses.join("; ");
+    if (entry[0]) $("sheetWord").textContent = unit.text + " (" + entry[0] + ")";
+    var html = "";
+    if (senses.length === 1) {
+      html = '<div class="main">' + esc(senses[0]) + "</div>";
+    } else {
+      html = '<ol class="senses">' + senses.map(function (x) {
+        return "<li>" + esc(x) + "</li>";
+      }).join("") + "</ol>";
+    }
+    html += '<div class="src">Dicionário chinês–inglês CC-CEDICT (offline, no aparelho)</div>';
+    body.innerHTML = html;
+    return;
+  }
+  var key = "wen:" + unit.key;
   var cached = cacheGet(key);
-  currentMeaning = cacheGet("wp:" + unit.key) || "";
+  currentMeaning = cacheGet("wpen:" + unit.key) || "";
   if (cached) { body.innerHTML = cached; return; }
   body.innerHTML = "<p>Traduzindo…</p>";
-  translateZhPt(unit.key).then(function (res) {
+  translateZhEn(unit.key).then(function (res) {
     currentMeaning = res.main;
-    cacheSet("wp:" + unit.key, res.main);
+    cacheSet("wpen:" + unit.key, res.main);
     var html = '<div class="main">' + esc(res.main) + "</div>";
     if (res.alts.length) {
       html += '<div class="alt"><b>Também pode ser:</b> ' + res.alts.map(esc).join(" · ") + "</div>";
     }
-    html += '<div class="src">Tradução: MyMemory (guardada no aparelho)</div>';
+    html += '<div class="src">Tradução chinês→inglês: MyMemory (guardada no aparelho)</div>';
     cacheSet(key, html);
     if (currentUnit && currentUnit.key === unit.key) body.innerHTML = html;
   }).catch(function () {
     if (currentUnit && currentUnit.key === unit.key) {
-      body.innerHTML = '<p class="err">Não consegui traduzir agora. A tradução precisa de internet na primeira vez que você toca numa palavra (depois fica guardada no aparelho). Confira a conexão e toque na palavra de novo.</p>';
+      body.innerHTML = '<p class="err">Essa expressão não está no dicionário offline e não consegui traduzir agora. A tradução precisa de internet na primeira vez (depois fica guardada no aparelho). Confira a conexão e toque na palavra de novo.</p>';
     }
   });
 }
 function loadSentenceTranslation(sentence) {
   var box = $("sentenceTrans");
-  var key = "s:" + sentence;
+  var key = "sen:" + sentence;
   var cached = cacheGet(key);
   currentSentenceTrans = cached || "";
   if (cached) { box.textContent = cached; return; }
-  box.textContent = "Traduzindo a frase…";
-  translateZhPt(sentence).then(function (res) {
+  box.textContent = "Translating the sentence…";
+  translateZhEn(sentence).then(function (res) {
     currentSentenceTrans = res.main;
     cacheSet(key, res.main);
     if (currentSentence === sentence) box.textContent = res.main;
   }).catch(function () {
     if (currentSentence === sentence) {
-      box.textContent = "Não consegui traduzir a frase agora (precisa de internet na primeira vez).";
+      box.textContent = "Não consegui traduzir a frase agora (precisa de internet na primeira vez; depois fica guardada).";
     }
   });
 }
@@ -1160,7 +1212,7 @@ function addSavedSentence(entry, list) {
 }
 function exportCsv(rows) {
   function cell(v) { return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; }
-  var lines = ["hanzi,pinyin,significado,frase,traducao_da_frase"];
+  var lines = ["hanzi,pinyin,english_meaning,sentence,sentence_translation_en"];
   rows.forEach(function (r) {
     lines.push([r.word, r.pinyin, r.meaning, r.sentence, r.sentenceTrans].map(cell).join(","));
   });
@@ -1184,7 +1236,8 @@ function renderSaved() {
     var sent = document.createElement("div"); sent.className = "ssent"; sent.textContent = entry.sentence || "";
     var mean = document.createElement("div"); mean.className = "smean blurred";
     mean.textContent = (entry.meaning || "") +
-      (entry.sentenceTrans ? " — " + entry.sentenceTrans : "");
+      (entry.sentenceTrans ? " — " + entry.sentenceTrans : "") +
+      (entry.lang === "en" ? "" : " (tradução antiga em português)");
     var btns = document.createElement("div"); btns.className = "sbtns";
     var reveal = document.createElement("button"); reveal.textContent = "👁 Revelar";
     reveal.addEventListener("click", function () {
@@ -1245,9 +1298,10 @@ $("saveSentenceBtn").addEventListener("click", function () {
   var entry = {
     word: currentUnit.key,
     pinyin: currentUnit.pinyin || pinyinOf(currentUnit.key),
-    meaning: currentMeaning || cacheGet("wp:" + currentUnit.key) || "",
+    meaning: currentMeaning || cacheGet("wpen:" + currentUnit.key) || "",
     sentence: currentSentence || "",
-    sentenceTrans: currentSentenceTrans || cacheGet("s:" + currentSentence) || "",
+    sentenceTrans: currentSentenceTrans || cacheGet("sen:" + currentSentence) || "",
+    lang: "en",
     ts: Date.now()
   };
   var added = addSavedSentence(entry, savedSentences);
@@ -1268,7 +1322,7 @@ $("exportBtn").addEventListener("click", function () {
   Object.keys(statusMap).forEach(function (key) {
     if ((statusMap[key] === "unknown" || statusMap[key] === "learning") && !seen[key]) {
       rows.push({ word: key, pinyin: pinyinOf(key),
-        meaning: cacheGet("wp:" + key) || "", sentence: "", sentenceTrans: "" });
+        meaning: cacheGet("wpen:" + key) || "", sentence: "", sentenceTrans: "" });
     }
   });
   if (!rows.length) { toast("Nada para exportar ainda"); return; }
