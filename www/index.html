@@ -256,7 +256,7 @@
   <div id="reviewBox"></div>
   <button class="bigBtn" id="reviewBtn" style="margin-bottom:12px">🃏 Revisar frases salvas</button>
   <div id="savedList"></div></div>
-<div id="credits">Lista de palavras chinesas (HSK) para separar a legenda: complete-hsk-vocabulary (licença MIT; leituras/formas tradicionais derivadas do CC-CEDICT, CC BY-SA). Traduções: MyMemory, guardadas no aparelho depois da primeira consulta. Radicais e componentes dos caracteres: dados abertos creditados no código (char-data.js).</div>
+<div id="credits">Separação em palavras/expressões (estilo LingQ): dicionário offline com ~108 mil palavras do CC-CEDICT (publicado pela MDBG, licença CC BY-SA 4.0; lista derivada sob a mesma licença, sem definições) com frequências do jieba (licença MIT, © Sun Junyi); palavras HSK de complete-hsk-vocabulary (MIT). Traduções: MyMemory, guardadas no aparelho depois da primeira consulta. Radicais e componentes dos caracteres: dados abertos creditados no código (char-data.js).</div>
 <div id="backdrop"></div>
 <div id="sheet" role="dialog" aria-label="Tradução da palavra">
   <div id="sheetHead">
@@ -275,6 +275,9 @@
   </div>
   <div id="charBox"><h3>🧩 Como o caractere é formado</h3><div id="charRows"></div></div>
   <div id="popupBtns">
+    <button id="mergePrevBtn">⬅ Juntar com a anterior</button>
+    <button id="mergeNextBtn">Juntar com a próxima ➡</button>
+    <button id="unmergeBtn" style="display:none">✂ Desfazer junção</button>
     <button id="saveSentenceBtn">💾 Salvar frase</button>
     <button id="repeatSentenceBtn">🔁 Ouvir a frase</button>
     <button id="repeatSentenceSlowBtn">🐌 Frase devagar</button>
@@ -287,6 +290,10 @@
   </div>
   <button id="resumeBtn">▶ Continuar o vídeo</button>
 </div>
+<script src="zh-dict-1.js"></script>
+<script src="zh-dict-2.js"></script>
+<script src="zh-dict-3.js"></script>
+<script src="zh-dict-4.js"></script>
 <script src="hsk-data.js"></script>
 <script src="char-data.js"></script>
 <script>
@@ -377,56 +384,175 @@ function parseSubtitles(text) {
   return out;
 }
 /*PARSER-START*/
-/* ---------- separação do chinês em palavras/expressões ---------- */
-var WORDS = (typeof HSK_WORDS !== "undefined") ? HSK_WORDS : {};
-var TRAD2SIMP = (typeof HSK_TRAD !== "undefined") ? HSK_TRAD : {};
-var MAX_WORD_LEN = 6;
+/* ---------- separação do chinês em palavras/expressões (estilo LingQ) ----------
+   Dicionário grande offline (zh-dict-1..4.js, ~108 mil palavras/expressões
+   do CC-CEDICT com frequências do jieba) + programação dinâmica com
+   pontuação por frequência (caminho de máxima probabilidade, estilo jieba):
+   小狗 é UMA unidade, não 小|狗. Expressões criadas pelo Michel (juntar
+   palavras no pop-up) ficam guardadas e valem para todas as legendas. */
+var ZDICT = {};          /* palavra simplificada -> [pinyin numerado, score] */
+var ZMAXLEN = 8;
+(function loadZhDict() {
+  var parts = (typeof ZH_DICT_PARTS !== "undefined") ? ZH_DICT_PARTS : [];
+  for (var p = 0; p < parts.length; p++) {
+    var lines = parts[p].split("\n");
+    for (var i = 0; i < lines.length; i++) {
+      var f = lines[i].split("\t");
+      if (f.length === 3) ZDICT[f[0]] = [f[1], parseInt(f[2], 36) || 0];
+    }
+  }
+  if (!Object.keys(ZDICT).length && typeof HSK_WORDS !== "undefined") {
+    Object.keys(HSK_WORDS).forEach(function (w) { ZDICT[w] = ["", 700]; });
+  }
+})();
+var TRADCHAR = {};
+(function loadTradChars() {
+  var s = (typeof ZH_TRAD_CHARS !== "undefined") ? ZH_TRAD_CHARS : "";
+  for (var i = 0; i + 1 < s.length; i += 2) TRADCHAR[s.charAt(i)] = s.charAt(i + 1);
+  if (typeof HSK_TRAD !== "undefined") {
+    Object.keys(HSK_TRAD).forEach(function (t) {
+      var simp = HSK_TRAD[t];
+      if (t.length === simp.length) {
+        for (var j = 0; j < t.length; j++) {
+          if (t.charAt(j) !== simp.charAt(j) && !TRADCHAR[t.charAt(j)]) {
+            TRADCHAR[t.charAt(j)] = simp.charAt(j);
+          }
+        }
+      }
+    });
+  }
+})();
+var manualPhrases = {};  /* expressão do Michel (simplificado) -> pinyin */
+try { manualPhrases = JSON.parse(localStorage.getItem("vl-zh-phrases") || "{}") || {}; }
+catch (e) { manualPhrases = {}; }
+function saveManualPhrases() {
+  try { localStorage.setItem("vl-zh-phrases", JSON.stringify(manualPhrases)); } catch (e) {}
+}
+var TONE_VOWELS = { a: "āáǎà", e: "ēéěè", i: "īíǐì", o: "ōóǒò", u: "ūúǔù", "ü": "ǖǘǚǜ" };
+function numberedSyllable(syl) {
+  var m = syl.match(/^([a-zü]+)([1-5])$/);
+  if (!m) return syl;
+  var body = m[1].replace(/v/g, "ü"), tone = parseInt(m[2], 10);
+  if (tone === 5) return body;
+  var idx = -1, v;
+  var order = ["a", "e", "ou"];
+  for (var k = 0; k < order.length && idx < 0; k++) {
+    v = order[k];
+    if (body.indexOf(v) >= 0) idx = body.indexOf(v);
+  }
+  if (idx < 0) {
+    for (var i = body.length - 1; i >= 0; i--) {
+      if ("aeiouü".indexOf(body.charAt(i)) >= 0) { idx = i; break; }
+    }
+  }
+  if (idx < 0) return body;
+  var marks = TONE_VOWELS[body.charAt(idx)];
+  if (!marks) return body;
+  return body.slice(0, idx) + marks.charAt(tone - 1) + body.slice(idx + 1);
+}
+function numberedToMarks(num) {
+  if (!num) return "";
+  var syls = String(num).match(/[a-zü]+[1-5]/g) || [];
+  return syls.map(numberedSyllable).join(" ");
+}
+function pinyinOf(key) {
+  if (manualPhrases[key]) return manualPhrases[key];
+  if (ZDICT[key] && ZDICT[key][0]) return numberedToMarks(ZDICT[key][0]);
+  if (typeof HSK_WORDS !== "undefined" && HSK_WORDS[key]) return HSK_WORDS[key];
+  var out = [];
+  for (var i = 0; i < key.length; i++) {
+    var ch = key.charAt(i);
+    if (ZDICT[ch] && ZDICT[ch][0]) out.push(numberedToMarks(ZDICT[ch][0]));
+  }
+  return out.join(" ");
+}
 var FUNCTION_CHARS = {};
-("的了是我你他她它我们在有和不这那就也都还很吗呢吧啊把被让给对从到上下里中个们之其而与或但个" +
- "一二三四五六七八九十百千万两第年月日时分秒点些每各某谁什么哪怎么为什么").split("").forEach(function (c) {
+("的了是我你他她它我们在有和不这那就也都还很吗呢吧啊把被让给对从到上下里中个们之其而与或但" +
+ "一二三四五六七八九十百千万两第年月日时分秒点些每各某谁哪").split("").forEach(function (c) {
   FUNCTION_CHARS[c] = 1;
+});
+var FUNCTION_WORDS = {};
+("我们 你们 他们 她们 这个 那个 这些 那些 什么 怎么 为什么 哪里 这里 那里 现在 已经 还是 " +
+ "因为 所以 但是 如果 虽然 然后 可以 没有 不是 好的 是的").split(" ").forEach(function (w) {
+  FUNCTION_WORDS[w] = 1;
 });
 function isHanzi(ch) {
   var code = ch.charCodeAt(0);
   return (code >= 0x4E00 && code <= 0x9FFF) || (code >= 0x3400 && code <= 0x4DBF);
 }
-function simpOf(text) {
-  if (WORDS[text]) return text;
-  if (TRAD2SIMP[text]) return TRAD2SIMP[text];
-  return null;
+var WORD_COST = 1791;    /* 100 * ln(total de frequências do jieba) */
+var UNKNOWN_COST = 2600;
+function segmentRun(simp) {
+  /* DP de máxima probabilidade sobre um trecho só de hanzi (simplificado).
+     Devolve [{start, len, key, manual}] cobrindo o trecho inteiro. */
+  var n = simp.length;
+  var best = new Array(n + 1), choice = new Array(n + 1);
+  best[n] = 0;
+  for (var i = n - 1; i >= 0; i--) {
+    var bestVal = -Infinity, bestLen = 1, bestManual = false;
+    var maxLen = Math.min(16, n - i);
+    for (var len = 1; len <= maxLen; len++) {
+      var cand = simp.slice(i, i + len), val = null, manual = false;
+      if (len >= 2 && manualPhrases[cand] !== undefined) {
+        val = 100000 + len * 2000; manual = true;
+      } else if (len <= ZMAXLEN && ZDICT[cand]) {
+        val = ZDICT[cand][1] - WORD_COST;
+      } else if (len === 1) {
+        val = -UNKNOWN_COST;
+      }
+      if (val === null) continue;
+      var total = val + best[i + len];
+      if (total > bestVal || (total === bestVal && len > bestLen)) {
+        bestVal = total; bestLen = len; bestManual = manual;
+      }
+    }
+    best[i] = bestVal;
+    choice[i] = { len: bestLen, manual: bestManual };
+  }
+  var out = [], pos = 0;
+  while (pos < n) {
+    var c = choice[pos] || { len: 1, manual: false };
+    out.push({ start: pos, len: c.len, key: simp.slice(pos, pos + c.len), manual: c.manual });
+    pos += c.len;
+  }
+  return out;
 }
 function parseCue(text) {
   var parts = [], units = [], i = 0, n = text.length;
   while (i < n) {
-    var ch = text.charAt(i);
-    if (!isHanzi(ch)) {
+    if (!isHanzi(text.charAt(i))) {
       var j = i;
       while (j < n && !isHanzi(text.charAt(j))) j++;
       parts.push({ text: text.slice(i, j), unit: null });
       i = j;
       continue;
     }
-    var matched = null, matchedSimp = null;
-    var maxLen = Math.min(MAX_WORD_LEN, n - i);
-    for (var len = maxLen; len >= 2; len--) {
-      var cand = text.slice(i, i + len);
-      var simp = simpOf(cand);
-      if (simp) { matched = cand; matchedSimp = simp; break; }
+    var k = i;
+    while (k < n && isHanzi(text.charAt(k))) k++;
+    var origRun = text.slice(i, k), simpRun = "";
+    for (var t = 0; t < origRun.length; t++) {
+      var ch = origRun.charAt(t);
+      simpRun += TRADCHAR[ch] || ch;
     }
-    if (!matched) { matched = ch; matchedSimp = simpOf(ch) || ch; }
-    var unit = {
-      text: matched,
-      key: matchedSimp,
-      pinyin: WORDS[matchedSimp] || "",
-      expr: matched.length > 1
-    };
-    units.push(unit);
-    parts.push({ text: matched, unit: unit });
-    i += matched.length;
+    segmentRun(simpRun).forEach(function (seg) {
+      var unit = {
+        text: origRun.slice(seg.start, seg.start + seg.len),
+        key: seg.key,
+        pinyin: pinyinOf(seg.key),
+        expr: seg.len > 1,
+        manual: !!seg.manual,
+        start: i + seg.start,
+        end: i + seg.start + seg.len
+      };
+      units.push(unit);
+      parts.push({ text: unit.text, unit: unit });
+    });
+    i = k;
   }
   return { parts: parts, units: units };
 }
 function defaultStatus(unit) {
+  if (FUNCTION_WORDS[unit.key]) return "known";
   if (unit.key.length === 1 && FUNCTION_CHARS[unit.key]) return "known";
   return "unknown";
 }
@@ -466,6 +592,7 @@ function renderSubtitle(idx) {
   }
   var cue = cues[idx];
   if (!cue.parsed) cue.parsed = parseCue(cue.text);
+  var unitIdx = -1;
   cue.parsed.parts.forEach(function (part) {
     if (!part.unit) {
       pill.appendChild(document.createTextNode(part.text));
@@ -475,14 +602,15 @@ function renderSubtitle(idx) {
     s.className = "u" + (part.unit.expr ? " expr" : "") + " st-" + unitStatus(part.unit, statusMap);
     var py = document.createElement("span");
     py.className = "py";
-    py.innerHTML = pinyinHtml(part.unit.pinyin || WORDS[part.unit.key] || "");
+    py.innerHTML = pinyinHtml(part.unit.pinyin || pinyinOf(part.unit.key));
     var hz = document.createElement("span");
     hz.textContent = part.text;
     s.appendChild(py);
     s.appendChild(hz);
-    (function (unit, sentence) {
-      s.addEventListener("click", function () { openDictionary(unit, sentence); });
-    })(part.unit, cue.text);
+    unitIdx++;
+    (function (unit, sentence, ctx) {
+      s.addEventListener("click", function () { openDictionary(unit, sentence, ctx); });
+    })(part.unit, cue.text, { cueIdx: idx, unitIdx: unitIdx });
     pill.appendChild(s);
   });
   subtitleBar.appendChild(pill);
@@ -553,7 +681,7 @@ function renderMyWords() {
     var row = document.createElement("div");
     row.className = "mw";
     var w = document.createElement("span"); w.className = "word"; w.textContent = key;
-    var py = document.createElement("span"); py.className = "pinyin"; py.textContent = WORDS[key] || "";
+    var py = document.createElement("span"); py.className = "pinyin"; py.textContent = pinyinOf(key);
     var chip = document.createElement("span");
     chip.className = "chip " + statusMap[key];
     chip.textContent = statusMap[key] === "learning" ? "aprendendo" : "não sei";
@@ -563,7 +691,7 @@ function renderMyWords() {
     rm.title = "Tirar da lista";
     row.appendChild(w); row.appendChild(py); row.appendChild(cnt); row.appendChild(chip); row.appendChild(rm);
     row.addEventListener("click", function () {
-      openDictionary({ text: key, key: key, pinyin: WORDS[key] || "", expr: key.length > 1 },
+      openDictionary({ text: key, key: key, pinyin: pinyinOf(key), expr: key.length > 1 },
                      firstCue[key] || "");
     });
     rm.addEventListener("click", function (ev) {
@@ -875,13 +1003,16 @@ function updateStatusButtons() {
     b.className = "stBtn" + (s === st ? " sel-" + s : "");
   });
 }
-function openDictionary(unit, sentence) {
+var currentCtx = null;
+function openDictionary(unit, sentence, ctx) {
   if (!unit || !unit.key) return;
   video.pause();
   currentUnit = unit;
+  currentCtx = ctx || null;
+  updateMergeButtons();
   currentSentence = sentence || "";
   $("sheetWord").textContent = unit.text;
-  $("sheetPinyin").innerHTML = pinyinHtml(unit.pinyin || WORDS[unit.key] || "");
+  $("sheetPinyin").innerHTML = pinyinHtml(unit.pinyin || pinyinOf(unit.key));
   currentMeaning = ""; currentSentenceTrans = "";
   renderCharRows(unit.key);
   $("sheetSentence").textContent = currentSentence ? "“" + currentSentence + "”" : "";
@@ -897,6 +1028,66 @@ function openDictionary(unit, sentence) {
   loadWordMeaning(unit);
   if (currentSentence) loadSentenceTranslation(currentSentence);
 }
+
+/* ---------- juntar palavras numa expressão (estilo LingQ) ---------- */
+function adjacentUnit(dir) {
+  if (!currentCtx || !cues[currentCtx.cueIdx]) return null;
+  var cue = cues[currentCtx.cueIdx];
+  if (!cue.parsed) cue.parsed = parseCue(cue.text);
+  var other = cue.parsed.units[currentCtx.unitIdx + dir];
+  if (!other || !currentUnit) return null;
+  /* só junta se forem vizinhas de verdade (sem pontuação no meio) */
+  if (dir < 0 && other.end !== currentUnit.start) return null;
+  if (dir > 0 && currentUnit.end !== other.start) return null;
+  return other;
+}
+function updateMergeButtons() {
+  var prev = adjacentUnit(-1), next = adjacentUnit(1);
+  $("mergePrevBtn").style.display = prev ? "" : "none";
+  $("mergeNextBtn").style.display = next ? "" : "none";
+  if (prev) $("mergePrevBtn").textContent = "⬅ Juntar: " + prev.text + currentUnit.text;
+  if (next) $("mergeNextBtn").textContent = "Juntar: " + currentUnit.text + next.text + " ➡";
+  $("unmergeBtn").style.display =
+    (currentUnit && manualPhrases[currentUnit.key] !== undefined) ? "" : "none";
+}
+function reparseAll() {
+  cues.forEach(function (c) { c.parsed = parseCue(c.text); });
+  refreshParsingUI();
+}
+function mergeWith(dir) {
+  var other = adjacentUnit(dir);
+  if (!other || !currentUnit || !currentCtx) return;
+  var first = dir < 0 ? other : currentUnit;
+  var second = dir < 0 ? currentUnit : other;
+  var phrase = first.key + second.key;
+  var py = [first.pinyin || pinyinOf(first.key), second.pinyin || pinyinOf(second.key)]
+    .filter(Boolean).join(" ");
+  manualPhrases[phrase] = py;
+  saveManualPhrases();
+  var cueIdx = currentCtx.cueIdx, sentence = currentSentence;
+  reparseAll();
+  var cue = cues[cueIdx];
+  if (cue && cue.parsed) {
+    for (var i = 0; i < cue.parsed.units.length; i++) {
+      if (cue.parsed.units[i].key === phrase) {
+        openDictionary(cue.parsed.units[i], sentence, { cueIdx: cueIdx, unitIdx: i });
+        toast("Expressão criada: " + phrase + " ✔");
+        return;
+      }
+    }
+  }
+  toast("Expressão criada: " + phrase + " ✔");
+}
+$("mergePrevBtn").addEventListener("click", function () { mergeWith(-1); });
+$("mergeNextBtn").addEventListener("click", function () { mergeWith(1); });
+$("unmergeBtn").addEventListener("click", function () {
+  if (!currentUnit) return;
+  delete manualPhrases[currentUnit.key];
+  saveManualPhrases();
+  reparseAll();
+  closeDictionary(false);
+  toast("Junção desfeita ✂");
+});
 $("revealBtn").addEventListener("click", function () {
   $("sentenceTrans").classList.remove("blurred");
   $("revealBtn").style.display = "none";
@@ -1053,7 +1244,7 @@ $("saveSentenceBtn").addEventListener("click", function () {
   if (!currentUnit) return;
   var entry = {
     word: currentUnit.key,
-    pinyin: currentUnit.pinyin || WORDS[currentUnit.key] || "",
+    pinyin: currentUnit.pinyin || pinyinOf(currentUnit.key),
     meaning: currentMeaning || cacheGet("wp:" + currentUnit.key) || "",
     sentence: currentSentence || "",
     sentenceTrans: currentSentenceTrans || cacheGet("s:" + currentSentence) || "",
@@ -1076,7 +1267,7 @@ $("exportBtn").addEventListener("click", function () {
   rows.forEach(function (r) { seen[r.word] = 1; });
   Object.keys(statusMap).forEach(function (key) {
     if ((statusMap[key] === "unknown" || statusMap[key] === "learning") && !seen[key]) {
-      rows.push({ word: key, pinyin: WORDS[key] || "",
+      rows.push({ word: key, pinyin: pinyinOf(key),
         meaning: cacheGet("wp:" + key) || "", sentence: "", sentenceTrans: "" });
     }
   });

@@ -5,7 +5,7 @@ Player de vídeo local para estudar **chinês** no **iPad Air 2 (iOS/iPadOS 15)*
 - Capacitor **8.7.2** (não usar Capacitor 9: exige iOS 16)
 - Deployment target do projeto iOS: **15.0**
 - Bundle ID: `br.michel.videolegenda`
-- **Só chinês**: sem abas de outros idiomas. A legenda é separada em palavras/expressões no aparelho, sem internet, usando uma lista HSK embutida (`www/hsk-data.js`, derivada de [complete-hsk-vocabulary](https://github.com/drkameleon/complete-hsk-vocabulary), licença MIT — só hanzi simplificado, tradicional e pinyin, sem definições)
+- **Só chinês**: sem abas de outros idiomas. A legenda é separada em palavras/expressões no aparelho, sem internet, usando um dicionário offline grande (`www/zh-dict-1..4.js`, ~108 mil palavras/expressões) com separação por frequência estilo LingQ/jieba — 小狗 é uma unidade só, não 小|狗. Palavras e pinyin do [CC-CEDICT](https://www.mdbg.net/chinese/dictionary?page=cc-cedict) (publicado pela MDBG, licença **CC BY-SA 4.0**; a lista derivada é compartilhada sob a mesma licença, sem as definições em inglês), frequências do [jieba](https://github.com/fxsjy/jieba) `dict.txt` (licença MIT, © 2013 Sun Junyi) e palavras HSK de [complete-hsk-vocabulary](https://github.com/drkameleon/complete-hsk-vocabulary) (MIT). Caracteres tradicionais são convertidos antes da separação. No pop-up dá para **juntar** uma palavra com a anterior/próxima e criar sua própria expressão (estilo LingQ): ela fica guardada no aparelho e passa a valer em todas as legendas; **✂ Desfazer junção** desfaz
 - **Análise estilo Migaku**: sublinhado vermelho = nova, laranja = aprendendo, sem sublinhado = sei, cinza = ignorada; fundo laranja = expressão. Marque o status no pop-up (**Não sei / Aprendendo / Sei / Ignorar**) — fica guardado no aparelho. A lista mostra o % de palavras conhecidas por legenda (selo **1 nova**) e o total; a seção **Minhas palavras** lista o que você marcou, com pinyin. Botão **🎨 Cores** liga/desliga as cores
 - Pop-up: hanzi grande, pinyin com tons, 🔊 ouvir / 🐢 ouvir devagar (voz zh-CN do aparelho), tradução em português BR e, embaixo, a tradução da frase inteira **borrada**, que só aparece ao tocar em **👁 Revelar** (volta a esconder a cada palavra nova)
 - Tela cheia personalizada (botão **⛶ Tela cheia**): o vídeo enche a tela, a legenda fica por cima embaixo e as palavras continuam tocáveis; o pop-up abre por cima da tela cheia
@@ -31,7 +31,7 @@ Com Apple ID gratuito, a assinatura dura **7 dias** e dá para ter até **3 apps
 
 ## Trocar o conteúdo do app
 
-Edite `www/index.html` (e `www/hsk-data.js` para a lista de palavras) e rode o workflow de novo. É só isso: o resto do projeto é a casca iOS do Capacitor.
+Edite `www/index.html` (e `www/zh-dict-*.js` / `www/hsk-data.js` para o dicionário) e rode o workflow de novo. É só isso: o resto do projeto é a casca iOS do Capacitor.
 
 ## Recursos de estudo
 
